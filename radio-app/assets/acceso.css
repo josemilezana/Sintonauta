@@ -1,0 +1,103 @@
+/* Sintonauta · Acceso y controles comunes */
+button.exit-icon {
+  display:inline-grid; place-items:center; flex:0 0 44px; width:44px; height:44px;
+  min-height:44px; margin:0; padding:0; border-radius:50%; border:1px solid #d3ddd4;
+  color:#25483f; background:#f7faf6; cursor:pointer; box-shadow:none
+}
+button.exit-icon svg {display:block;width:21px;height:21px;pointer-events:none}
+button.exit-icon:is(:hover,:focus-visible) {background:#dfefe6;border-color:#76a992}
+button.exit-icon:active {background:#c9e8d8}
+button.exit-icon:focus-visible,.entrance :is(button,input,a,summary):focus-visible {
+  outline:3px solid #327264;outline-offset:3px
+}
+.account-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.account-heading>div {min-width:0;overflow-wrap:anywhere}
+.account-heading #logout-form {margin:0;padding:0;border:0}
+#logout-form button.exit-icon {background:#192e2a;color:#ecf6dd;border-color:#192e2a}
+#logout-form button.exit-icon:is(:hover,:focus-visible) {background:#305d51}
+.rp-prompt-body .exit-icon {float:right;margin:-6px -6px 6px 10px}
+.login-header {max-width:1120px;padding:24px 36px;justify-content:space-between;flex-wrap:nowrap;gap:8px;border:0}
+.login-header .brand {display:inline-flex;align-items:center;gap:7px;letter-spacing:-.9px}
+.login-header .brand-version {font-size:12px;color:#516960}
+.login-header .github-link {background:transparent;border-color:#cdd7cf;min-height:40px}
+main.gate.entrance {max-width:480px;padding:clamp(12px,5vh,65px) 20px 0}
+.entrance .login {
+  --side:32px;--radius:23px;margin:0;padding:0 var(--side) 12px;gap:0;
+  border:none;border-radius:var(--radius);
+  box-shadow:0 8px 32px #1c3e3210,0 1px 3px #17372b0b,0 0 0 1px #192e2a0d
+}
+.welcome {
+  background:#192e2a;color:#fff;text-align:center;padding:22px 10px 24px;
+  margin:0 calc(-1 * var(--side)) 24px;border-radius:var(--radius) var(--radius) 0 0
+}
+.welcome svg {display:block;margin:0 auto 10px}
+.entrance .welcome h1 {margin:0;font-size:clamp(26px,7vw,32px);line-height:1.13;letter-spacing:-1.1px}
+.entrance .welcome p {font-size:14px;line-height:1.4;margin:8px 0 0;color:#d4e4dc}
+.entrance .login label {font-size:13px;font-weight:600;margin:0 0 7px}
+.entrance .login label[for=password] {margin-top:17px}
+.entrance .login #email,.entrance .password-input {
+  border-radius:11px;border:1px solid #bdcbc3;background:#fcfdfb
+}
+.entrance .login input:not([type=checkbox]) {padding:12px 14px;min-height:46px;color:#192e2a}
+.entrance .password-input input {background:transparent;border:0;border-radius:11px}
+.entrance .password-input:focus-within,.entrance .login #email:focus {
+  outline:0;border-color:#286352;box-shadow:0 0 0 3px #22866820
+}
+.entrance .password-input input:focus {outline:0}
+.entrance .password-visibility {min-width:46px;display:grid;place-items:center;color:#4e6a60}
+.entrance [aria-pressed=false] .eye-line {display:none}
+.login label.stay-signed {
+  display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;width:fit-content;
+  font-weight:400;font-size:14px;color:#394e47;margin:4px 0
+}
+.stay-signed input[type=checkbox] {width:17px;height:17px;padding:0;accent-color:#245e50;margin:0;cursor:pointer}
+.entrance .primary {margin:0;justify-content:center;align-items:center;gap:10px;font-weight:600;
+  font-size:16px;min-height:48px;padding:10px;border-radius:12px;background:#1a3b33}
+.entrance .primary span {font-size:20px;line-height:1;color:#dfeeac}
+.entrance .primary:hover {background:#24584c}
+.entrance .error,.entrance .access-notice {margin:0 0 14px;line-height:1.45}
+.login-links {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:8px;gap:0 8px}
+.entrance .login-links :is(.gate-link,.guest-entry) {
+  display:inline-flex;align-items:center;margin:0;font:inherit;font-size:13px;min-height:44px;
+  background:none;border:0;padding:0;text-decoration:none;color:#405b51
+}
+.entrance .login-links .guest-entry {color:#185448;font-weight:600}
+.entrance .login-links :is(.gate-link,.guest-entry):hover {text-decoration:underline;text-underline-offset:3px}
+.entrance .install-actions {gap:12px;margin:20px auto 0}
+.entrance .install-choice {padding:10px 4px;gap:8px;min-height:46px;font-size:14px;border:1px solid #cdd7ce;
+  color:#24443a;background:transparent;border-radius:12px;flex-direction:row}
+.entrance .install-choice svg {width:19px;height:19px}
+.entrance .install-choice:hover {background:#e2eee6}
+.entrance .apk-info summary {font-size:12px;color:#53675d;padding:14px 6px}
+.entrance+.rp-legal {margin:0 auto;font-size:12px;color:#52675e;line-height:1.75}
+.entrance+.rp-legal a {color:inherit;text-decoration-color:#bccac1}
+@media (max-width:640px) {
+  header.login-header {padding:17px 20px;gap:5px;flex-wrap:nowrap}
+  .login-header .brand {gap:5px;font-size:22px}
+  .login-header .brand-version {font-size:11px}
+  .login-header .github-link {font-size:13px;min-height:38px;gap:6px;padding:0 12px}
+  main.gate.entrance {padding:clamp(12px,3vh,30px) 18px 0}
+  .entrance .login {--side:22px;--radius:20px}
+}
+@media(max-width:375px) {
+  header.login-header {padding:13px 14px}
+  .login-header .brand {font-size:19px}
+  .login-header .github-link {padding:0 9px;gap:4px}
+  .login-header .github-link svg {display:none}
+  .login-header .github-link img {width:17px;height:17px}
+  .entrance .login {--side:17px}
+  .entrance .welcome p {font-size:13px}
+  .entrance .login-links :is(.gate-link,.guest-entry) {font-size:12px}
+  main.gate.entrance {padding:10px 12px 0}
+  .entrance .install-choice {font-size:13px}
+}
+@media(max-width:330px) {.login-links {justify-content:center}}
+@media(max-height:760px) {
+  .welcome {padding:16px 8px;margin-bottom:18px}
+  .welcome svg {height:29px;margin-bottom:6px}
+  .entrance .install-actions {margin-top:14px}
+}
+
+#pi-ranking {font-size:12px;line-height:1.45;color:#4e6359;margin:6px 0 10px}
+#pi-ivoox-top:not([hidden]) {display:block;width:fit-content;padding:8px 0;font-weight:600;
+  color:#215747;text-decoration:underline;text-underline-offset:3px}

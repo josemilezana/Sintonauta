@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "(?i)^(?:\.|config(?:\.example)?\.php$|stations\.php$|.*\.(?:bak|log|sql|sqlite3?|db|zip|tgz|lock|old|env|ini|py|md|sh|swp|dist|orig|save|tar|gz)$|.*~$)">
+    Require all denied
+</FilesMatch>

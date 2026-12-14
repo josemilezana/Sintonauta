@@ -1,0 +1,82 @@
+.install-options,.install-guide,.install-page,#install-dialog{
+    --forest:#192e2a;--pine:#24584c;--rule:#d8ddd4;--mist:#edf4ee;
+    color:var(--forest);font-family:Arial,Helvetica,sans-serif
+}
+.install-actions{display:flex;align-items:stretch;gap:12px;margin:17px auto 0}
+.install-choice{
+    flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:12px;
+    padding:13px 10px;border:1px solid #c5d6cb;border-radius:14px;background:#e6f1e9;
+    color:var(--forest);text-decoration:none;font-size:15px;font-weight:700;line-height:1.26
+}
+.install-choice+.install-choice{background:#fff;border-color:var(--rule)}
+.install-choice small{display:block;color:#50665c;font-size:12px;font-weight:400;margin-top:3px}
+.install-choice svg,.install-close svg,.share-symbol{
+    display:block;flex:none;width:24px;height:24px;stroke:currentColor;fill:none;
+    stroke-linejoin:round;stroke-linecap:round;stroke-width:1.75;color:var(--pine)
+}
+.install-choice:is(:hover,:focus-visible){background:#d9ecdf;border-color:#78a88e}
+.apk-info{font-size:13px;line-height:1.48;text-align:center;color:#43584f}
+.apk-info summary{display:list-item;cursor:pointer;width:fit-content;margin:2px auto 0;padding:12px 10px 8px}
+.apk-info[open]{margin-top:5px;text-align:left;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:0 16px 8px}
+.apk-info a,.install-page a{color:inherit;text-underline-offset:3px}
+.apk-info code{display:block;margin-top:5px;font-size:12px;overflow-wrap:anywhere}
+.install-options + .rp-legal{margin-top:0}
+#install-dialog:not([open]){display:none}
+#install-dialog{
+    padding:0;width:min(460px,calc(100vw - 28px));max-width:100%;
+    max-height:87vh;max-height:87dvh;overflow:auto;overscroll-behavior:contain;
+    margin:auto;background:#fcfcf8;border:1px solid var(--rule);border-radius:22px;
+    box-shadow:0 14px 74px #102e2842
+}
+#install-dialog::backdrop{background:#102e2880}
+html:has(#install-dialog[open]){overflow:hidden}
+.install-guide{padding:24px;font-size:14px;line-height:1.48}
+.install-title{display:flex;align-items:center;gap:11px;padding-right:32px}
+.install-title h2{margin:0;font-size:21px;letter-spacing:-.55px;line-height:1.15}
+.install-close{position:absolute;right:9px;top:15px;border:none;background:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+.install-close svg{width:20px;height:20px}
+.install-close:hover{background:#e5eee7}
+.install-lead{margin:16px 0;color:#415a50}
+.install-now{width:100%;margin-bottom:14px;border:0;border-radius:10px;padding:13px;background:var(--forest);color:#fff;font-size:15px;font-weight:600;min-height:46px}
+#install-status{margin:4px 0 15px;padding:12px;background:#faf0d8;border-radius:9px}
+.install-os{display:flex;gap:3px;background:#e8ebe4;border-radius:12px;padding:4px;margin-bottom:12px}
+.install-os button{flex:1 1 auto;padding:7px 5px;min-height:44px;border:0;border-radius:9px;font-size:13px;font-weight:600;background:none;color:#40584f}
+.install-os button[aria-pressed=true]{color:white;background:var(--forest)}
+.install-guide [hidden],.install-options[hidden],.install-os:not([hidden])~section h3{display:none!important}
+.install-guide details{border-bottom:1px solid var(--rule)}
+.install-guide summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;min-height:46px;list-style:none;cursor:pointer;font-size:15px;font-weight:600}
+.install-guide summary::-webkit-details-marker{display:none}
+.install-guide summary::after{content:'';margin-right:5px;display:block;width:7px;height:7px;border:solid var(--pine);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.install-guide details[open] summary::after{transform:rotate(225deg)}
+.install-guide ol{margin:0 0 16px;padding:0;list-style:none;counter-reset:step}
+.install-guide li{counter-increment:step;margin:0 0 11px;position:relative;padding-left:34px}
+.install-guide li::before{content:counter(step);position:absolute;left:0;top:-1px;display:grid;place-items:center;background:#dcefe5;color:#1f5141;width:23px;height:23px;border-radius:50%;font-weight:700;font-size:13px}
+.install-guide .share-symbol{width:18px;height:18px;display:inline;vertical-align:-3px}
+.install-tip{font-size:13px;color:#51655c;margin:15px 0 0}
+.install-page{margin:0;background:#f4f3ed;line-height:1.4;padding:22px 14px}
+.install-page main{max-width:480px;margin:auto}
+.install-page .install-guide{margin-top:22px;background:#fff;border:1px solid var(--rule);border-radius:18px}
+.install-page *{box-sizing:border-box}
+.install-page h3{margin:26px 0 3px;color:#315b50}
+.install-options summary:focus-visible,.install-guide summary:focus-visible,.install-page a:focus-visible{outline:3px solid #b05b29;outline-offset:2px}
+@media(max-width:440px){
+ .install-actions{gap:9px}
+ .install-choice{gap:8px;font-size:14px;padding:13px 7px}
+ .install-choice small{font-size:11.5px}
+ .install-choice svg{width:22px;height:22px}
+ .install-guide{padding:19px}
+ .install-title h2{font-size:20px}
+}
+@media(max-width:370px){
+ .install-choice{flex-direction:column;gap:6px;align-items:center;text-align:center;font-size:13px}
+ .install-choice small{font-size:11px}
+ .install-title h2{font-size:18px}
+ .install-guide{padding:16px}
+ .install-os button{font-size:12px;padding:5px 3px}
+}
+@media(display-mode:standalone){.install-options{display:none}}
+/* Evita que la versión de dos dígitos desplace el enlace en tabletas estrechas. */
+@media(min-width:601px) and (max-width:680px){
+ .login-header .edition{display:none}
+ .login-header .github-link{margin-left:auto}
+}

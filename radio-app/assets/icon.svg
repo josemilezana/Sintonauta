@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Sintonauta</title>
+  <rect width="512" height="512" rx="112" fill="#192e2a"/>
+  <path d="M118 74Q123 108 156 112Q123 117 118 150Q112 117 80 112Q112 107 118 74Z" fill="#ffb57d"/>
+  <g transform="rotate(-24 256 260)" fill="none" stroke="#88d6bc" stroke-width="23">
+    <ellipse cx="256" cy="260" rx="202" ry="76"/>
+  </g>
+  <circle cx="256" cy="260" r="141" fill="#dfeeac"/>
+  <path d="M217 183Q217 166 232 174L325 227Q340 236 325 245L232 298Q217 306 217 289Z" fill="#192e2a"/>
+  <g transform="rotate(-24 256 260)" fill="none">
+    <path d="M54 260a202 76 0 0 0 404 0" stroke="#192e2a" stroke-width="53"/>
+    <path d="M54 260a202 76 0 0 0 404 0" stroke="#88d6bc" stroke-linecap="round" stroke-width="23"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+.rp-legal{overflow-wrap:anywhere}
+.rp-legal a[data-rp-source]:not([hidden]),.rp-legal a[data-rp-policy]:not([hidden]){display:block}
+#rp-settings,#rp-admin{overflow-wrap:anywhere}
+#rp-settings p{margin:12px 0}
+#rp-settings a,.rp-prompt a{color:inherit;text-underline-offset:3px}
+#rp-site-form p{grid-column:1/-1}
+.rp-prompt{width:min(calc(100vw - 28px),440px);max-width:100%;margin:auto;padding:0;max-height:85vh;max-height:85dvh;border:1px solid var(--line);border-radius:20px;background:#faf9f5;color:var(--ink);box-shadow:0 12px 50px #192e2a35;overflow:auto;overscroll-behavior:contain}
+.rp-prompt::backdrop{background:#102e286e}
+.rp-prompt-body{padding:20px;line-height:1.45;font-size:.95rem;overflow-wrap:anywhere}
+.rp-prompt h2{margin:12px 0 0;font-size:1.28rem;line-height:1.2}
+.rp-prompt p{margin:11px 0}
+.rp-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rp-choices button.quiet{padding:9px 5px;font-weight:600;min-height:44px;background:white;border:1px solid currentColor}
+.rp-cancel{display:block;margin:6px auto 0;border:none;min-height:40px;color:inherit;background:transparent;text-decoration:underline;font-size:.88rem}
+#rp-error,#rp-saved.error{color:#8f2e21}
+#rp-error:empty{display:none}

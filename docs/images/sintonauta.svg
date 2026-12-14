@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="302" viewBox="0 0 1200 302" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif"><title id="title">Sintonauta 1.0.4</title><desc id="desc">A planet with a play button orbits a radio waveform.</desc>
+<rect x="0" y="0" width="1200" height="302" rx="26" fill="#192e2a" />
+<defs><clipPath id="frame"><rect width="1200" height="302" rx="26"/></clipPath></defs><g clip-path="url(#frame)">
+<ellipse cx="955" cy="147" rx="158" ry="126" transform="rotate(-25 955 147)" stroke="#335249" stroke-width="1.3" fill="none"/>
+<ellipse cx="955" cy="147" rx="221" ry="171" transform="rotate(-25 955 147)" stroke="#335249" stroke-width="1.3" fill="none"/>
+<ellipse cx="955" cy="147" rx="284" ry="216" transform="rotate(-25 955 147)" stroke="#335249" stroke-width="1.3" fill="none"/>
+<ellipse cx="955" cy="147" rx="347" ry="261" transform="rotate(-25 955 147)" stroke="#335249" stroke-width="1.3" fill="none"/>
+<path d="M687 147v6M693 145v10M699 143v14M705 136v28M711 137v26M717 131v38M723 123v54M729 133v34M735 127v46M741 129v42M747 140v20M753 142v16M759 144v12M765 141v18M771 131v38M777 132v36M783 135v30M789 128v44M795 136v28M801 140v20M807 141v18M813 146v8M819 146v8M825 146v8M831 146v8M837 142v16M843 136v28M849 138v24M855 128v44M861 124v52M867 133v34M873 124v52M879 129v42M885 139v22M891 140v20M897 146v8M903 142v16M909 133v34M915 135v30M921 135v30M927 130v40M933 139v22M939 141v18M945 143v14M951 146v8M957 146v8M963 146v8M969 146v8M975 142v16M981 136v28M987 137v26M993 126v48M999 125v50M1005 132v36M1011 121v58M1017 130v40M1023 137v26M1029 138v24M1035 146v8M1041 143v14M1047 135v30M1053 138v24M1059 136v28M1065 133v34M1071 141v18M1077 142v16M1083 145v10M1089 146v8M1095 144v12M1101 145v10M1107 146v8M1113 142v16M1119 137v26M1125 137v26M1131 124v52M1137 126v48M1143 130v40M1149 119v62M1155 130v40M1161 135v30M1167 136v28M1173 145v10M1179 144v12M1185 138v24M1191 140v20M1197 136v28" fill="none" stroke="#51796a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="961" cy="149" r="119" fill="#192e2a"/>
+<g transform="translate(799 -11) scale(.63)">  <path d="M118 74Q123 108 156 112Q123 117 118 150Q112 117 80 112Q112 107 118 74Z" fill="#ffb57d"/>
+  <g transform="rotate(-24 256 260)" fill="none" stroke="#88d6bc" stroke-width="23">
+    <ellipse cx="256" cy="260" rx="202" ry="76"/>
+  </g>
+  <circle cx="256" cy="260" r="141" fill="#dfeeac"/>
+  <path d="M217 183Q217 166 232 174L325 227Q340 236 325 245L232 298Q217 306 217 289Z" fill="#192e2a"/>
+  <g transform="rotate(-24 256 260)" fill="none">
+    <path d="M54 260a202 76 0 0 0 404 0" stroke="#192e2a" stroke-width="53"/>
+    <path d="M54 260a202 76 0 0 0 404 0" stroke="#88d6bc" stroke-linecap="round" stroke-width="23"/>
+  </g>
+</g><path fill="#ffb57d" transform="translate(1099 62) scale(0.91)" d="M0 -16Q2 -2 16 0Q2 2 0 16Q-2 2 -16 0Q-2 -2 0 -16Z"/>
+<path fill="#88d6bc" transform="translate(770 211) scale(0.55)" d="M0 -16Q2 -2 16 0Q2 2 0 16Q-2 2 -16 0Q-2 -2 0 -16Z"/>
+<path fill="#dfeeac" transform="translate(1077 256) scale(0.53)" d="M0 -16Q2 -2 16 0Q2 2 0 16Q-2 2 -16 0Q-2 -2 0 -16Z"/>
+<circle cx="881" cy="264" r="3" fill="#88d6bc"/>
+<circle cx="805" cy="88" r="3" fill="#88d6bc"/>
+<circle cx="1100" cy="203" r="3" fill="#88d6bc"/>
+<circle cx="1149" cy="113" r="3" fill="#88d6bc"/>
+<circle cx="721" cy="54" r="3" fill="#88d6bc"/>
+<circle cx="815" cy="247" r="3" fill="#88d6bc"/>
+<circle cx="1049" cy="54" r="3" fill="#88d6bc"/>
+</g><rect x="57" y="46" width="99" height="36" rx="18" fill="#dfeeac" />
+<text x="106" y="71" fill="#192e2a" font-size="20" letter-spacing="0.2" text-anchor="middle" font-weight="700">v1.0.4</text>
+<text x="177" y="71" fill="#88d6bc" font-size="17" letter-spacing="3" text-anchor="start" font-weight="700">OPEN SOURCE</text>
+<text x="52" y="179" fill="#fcfcf7" font-size="100" letter-spacing="-4.6" text-anchor="start" font-weight="700">Sintonauta</text>
+<text x="59" y="243" fill="#d5e6db" font-size="30" letter-spacing="-0.45" text-anchor="start" font-weight="400">Live radio and podcasts on your own server.</text>
+</svg>

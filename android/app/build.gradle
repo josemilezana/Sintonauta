@@ -1,0 +1,52 @@
+plugins { id 'com.android.application' }
+// Pass the host and a unique application ID through Gradle properties.
+def siteHost = providers.gradleProperty('sintonautaHost').getOrElse('')
+def siteId = providers.gradleProperty('sintonautaId').getOrElse('')
+if (siteHost && (siteHost.length() > 253 || !(siteHost ==~ /(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}/))) {
+    throw new GradleException('Use a lowercase domain name without a path, port or protocol.')
+}
+if (siteId && !(siteId ==~ /[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+/)) {
+    throw new GradleException('Use an Android ID with at least two valid lowercase segments.')
+}
+android {
+    buildFeatures { buildConfig true }
+    namespace 'org.sintonauta.client'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId (siteId ?: 'org.example.sintonauta')
+        buildConfigField 'String', 'SITE_HOST', '"'+(siteHost ?: 'example.invalid')+'"'
+        minSdk 24
+        targetSdk 36
+        versionCode 5
+        versionName '1.0.1'
+    }
+    flavorDimensions += 'edition'
+    productFlavors {
+        oficial { dimension 'edition'; resValue 'string', 'app_name', 'Sintonauta' }
+        prueba {
+            dimension 'edition'
+            applicationIdSuffix '.prueba4'
+            versionNameSuffix '-prueba'
+            resValue 'string', 'app_name', 'Sintonauta Test 1.0.1'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.13.0'
+    implementation 'androidx.media3:media3-exoplayer:1.6.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.6.1'
+    implementation 'androidx.activity:activity:1.10.1'
+}
+tasks.named('preBuild').configure {
+    doFirst {
+        if (!siteHost || !siteId) throw new GradleException('Define sintonautaHost and sintonautaId. See android/README.md.')
+    }
+}

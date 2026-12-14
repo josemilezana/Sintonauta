@@ -1,0 +1,19 @@
+name: Rights contact request
+description: Ask for a private channel to discuss a file in this project.
+title: "Rights contact request"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Your request and GitHub profile may be public.**
+        Keep the title, check the box and wait for private contact instructions.
+        Omit documents, screenshots, email addresses, personal information and links.
+        For content on a particular instance, contact its operator.
+        For a vulnerability, follow SECURITY.md and keep details private.
+  - type: checkboxes
+    id: contact
+    attributes:
+      label: Contact
+      options:
+        - label: I would like a private channel to discuss a rights concern.
+          required: true

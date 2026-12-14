@@ -1,0 +1,109 @@
+.has-dock {
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --dock-height: calc(60px + var(--safe-bottom));
+    scroll-padding-bottom: var(--dock-height);
+}
+.has-dock main.dial-main {
+    padding-top: 0;
+    padding-bottom: calc(var(--dock-height) + 12px);
+}
+.has-dock #episode-panel {
+    min-height: calc(100vh - var(--dock-height));
+    min-height: calc(100dvh - var(--dock-height));
+}
+#playback-dock {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px));
+}
+#playback-dock > .player {
+    position: relative;
+    inset: auto;
+    min-height: 0;
+    max-height: 62vh;
+    max-height: 62dvh;
+    padding-bottom: 0;
+    overscroll-behavior: contain;
+}
+.player-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ink);
+}
+.radio-notice #player-region, .radio-notice .player-caption #status::before {display: none}
+.radio-notice .player-caption #status {white-space: normal; overflow-wrap: anywhere}
+#toggle[data-state="retry"] {
+    width: auto;
+    padding-inline: 12px;
+    border-radius: 22px;
+    font: 600 .85rem/1.2 Arial, Helvetica, sans-serif;
+}
+#toggle[data-state="retry"]::before {display: none}
+.bottom-nav {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    padding: 3px max(4px, env(safe-area-inset-right, 0px)) calc(3px + var(--safe-bottom)) max(4px, env(safe-area-inset-left, 0px));
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+}
+.bottom-nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 144px;
+    min-height: 52px;
+    padding: 3px 1px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font: 600 .75rem/1.2 Arial, Helvetica, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.bottom-nav button:focus-visible {outline: 2px solid var(--ink); outline-offset: -2px}
+.nav-symbol {display: grid; place-items: center; width: min(46px, 100%); height: 26px; border-radius: 20px}
+.nav-symbol svg {width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round}
+.bottom-nav [aria-current="page"] {color: var(--ink)}
+.bottom-nav [aria-current="page"] .nav-symbol {background: var(--ink); color: var(--paper)}
+#tv-panel {
+    display: grid;
+    place-items: center;
+    min-height: calc(100vh - var(--dock-height) - 12px);
+    min-height: calc(100dvh - var(--dock-height) - 12px);
+}
+#tv-panel p {margin: 0; color: var(--ink); font-size: 1.25rem; font-weight: 600}
+#account-panel {
+    max-width: 640px;
+    margin: auto;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+}
+.account-heading {padding-bottom: 14px; border-bottom: 1px solid var(--line)}
+.account-heading h1 {margin: 0; font-size: 1.6rem; letter-spacing: -.04em; line-height: 1.15}
+.account-heading p {margin: 5px 0 0; color: var(--muted); font-size: .88rem}
+#account-panel .account-body {padding: 14px 0 0; overflow: visible}
+#account-panel #account-feedback {top: 0; background: var(--paper); box-shadow: none}
+#account-panel :disabled {opacity: .6; cursor: default}
+#logout-form {margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line)}
+#logout-form .quiet {min-height: 44px; font-weight: 600}
+
+/* Con poco alto, deja que la lista pase por debajo de un buscador que también
+   se desplaza. Así cabe una ficha completa encima del reproductor ampliado. */
+@media (max-height: 740px) {
+    .player-expanded .dial-tools, .player-expanded .episode-header {position: static}
+}
+@media (max-height: 460px) {
+    #playback-dock > .player {max-height: 46vh; max-height: 46dvh}
+    .bottom-nav button {min-height: 44px}
+    .has-dock main.dial-main {padding-bottom: calc(var(--dock-height) + 6px)}
+    .has-dock .dial-tools, .has-dock .episode-header {position: static}
+}
