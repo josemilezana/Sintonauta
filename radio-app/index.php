@@ -125,7 +125,10 @@ $section = in_array($savedNavigation['section'] ?? null, RADIO_NAV_SECTIONS, tru
 <body<?=$guest?' class="guest"':''?>><?php if($showGate): ?>
 <header<?= $page === 'login' ? ' class="login-header"' : '' ?>><a class="brand" href="./"><img src="assets/icon.svg?v=1.0.4" alt="" width="31" height="31" class="rp-mark"> Sintonauta <small class="brand-version">v1.0.4</small></a>
 <?php if ($page === 'login'): ?>
-<button class="sn-link" type="button" data-legal="6">Licencias</button>
+<a class="github-link" href="https://github.com/josemilezana/Sintonauta" target="_blank" rel="noopener noreferrer" aria-label="Ver el proyecto Sintonauta en GitHub (se abre en otra pestaña)">
+    <img src="assets/vendor/mark-github-24.svg" width="20" height="20" alt="">GitHub
+    <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5l9-9m-7 0h7v7"/></svg>
+</a>
 <?php endif; ?>
 </header>
 <?php require __DIR__.'/includes/gate.php'; require __DIR__.'/includes/creditos.php'; if (!$access): ?><script src="assets/downloads.js?v=1.0.4" defer></script><?php endif; ?>
