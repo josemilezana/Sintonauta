@@ -15,9 +15,9 @@
 
 <p align="center">
   <a href="docs/STATISTICS.md"><img src="https://hits.sh/github.com/josemilezana/Sintonauta/public-1-0-4.svg?label=README%20views&amp;color=286a58&amp;labelColor=192e2a" alt="Estimated README views"></a>
-  <a href="https://github.com/josemilezana/Sintonauta/releases/tag/v1.0.4"><img src="https://img.shields.io/github/downloads/josemilezana/Sintonauta/v1.0.4/Sintonauta-1.0.4-source.zip?style=flat&amp;label=1.0.4%20ZIP%20downloads&amp;displayAssetName=false&amp;color=286a58&amp;labelColor=192e2a" alt="Downloads of the 1.0.4 source ZIP"></a>
-  <a href="https://github.com/josemilezana/Sintonauta/stargazers"><img src="https://img.shields.io/github/stars/josemilezana/Sintonauta?style=flat&amp;label=stars&amp;color=286a58&amp;labelColor=192e2a" alt="GitHub stars"></a>
-  <a href="https://github.com/josemilezana/Sintonauta/forks"><img src="https://img.shields.io/github/forks/josemilezana/Sintonauta?style=flat&amp;label=forks&amp;color=286a58&amp;labelColor=192e2a" alt="GitHub forks"></a>
+  <a href="https://github.com/josemilezana/Sintonauta/releases/tag/v1.0.4"><img src="https://img.shields.io/github/downloads/josemilezana/Sintonauta/v1.0.4/Sintonauta-1.0.4-source.zip?style=flat&amp;label=1.0.4%20ZIP%20downloads&amp;displayAssetName=false&amp;color=286a58&amp;labelColor=192e2a&amp;cacheSeconds=3600" alt="Downloads of the 1.0.4 source ZIP"></a>
+  <a href="https://github.com/josemilezana/Sintonauta/stargazers"><img src="https://img.shields.io/github/stars/josemilezana/Sintonauta?style=flat&amp;label=stars&amp;color=286a58&amp;labelColor=192e2a&amp;cacheSeconds=3600" alt="GitHub stars"></a>
+  <a href="https://github.com/josemilezana/Sintonauta/forks"><img src="https://img.shields.io/github/forks/josemilezana/Sintonauta?style=flat&amp;label=forks&amp;color=286a58&amp;labelColor=192e2a&amp;cacheSeconds=3600" alt="GitHub forks"></a>
 </p>
 
 <p align="center">

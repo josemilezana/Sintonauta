@@ -1,10 +1,10 @@
 # Project statistics
 
-[![1.0.4 source ZIP downloads](https://img.shields.io/github/downloads/josemilezana/Sintonauta/v1.0.4/Sintonauta-1.0.4-source.zip?style=flat&label=1.0.4%20ZIP%20downloads&displayAssetName=false&color=286a58&labelColor=192e2a)](https://github.com/josemilezana/Sintonauta/releases/tag/v1.0.4)
-[![Stars](https://img.shields.io/github/stars/josemilezana/Sintonauta?style=flat&color=286a58&labelColor=192e2a)](https://github.com/josemilezana/Sintonauta/stargazers)
-[![Forks](https://img.shields.io/github/forks/josemilezana/Sintonauta?style=flat&color=286a58&labelColor=192e2a)](https://github.com/josemilezana/Sintonauta/forks)
-[![Contributors](https://img.shields.io/github/contributors/josemilezana/Sintonauta?color=286a58&labelColor=192e2a)](https://github.com/josemilezana/Sintonauta/graphs/contributors)
-[![Open issues](https://img.shields.io/github/issues/josemilezana/Sintonauta?label=open%20issues&color=286a58&labelColor=192e2a)](https://github.com/josemilezana/Sintonauta/issues)
+[![1.0.4 source ZIP downloads](https://img.shields.io/github/downloads/josemilezana/Sintonauta/v1.0.4/Sintonauta-1.0.4-source.zip?style=flat&label=1.0.4%20ZIP%20downloads&displayAssetName=false&color=286a58&labelColor=192e2a&cacheSeconds=3600)](https://github.com/josemilezana/Sintonauta/releases/tag/v1.0.4)
+[![Stars](https://img.shields.io/github/stars/josemilezana/Sintonauta?style=flat&label=stars&color=286a58&labelColor=192e2a&cacheSeconds=3600)](https://github.com/josemilezana/Sintonauta/stargazers)
+[![Forks](https://img.shields.io/github/forks/josemilezana/Sintonauta?style=flat&label=forks&color=286a58&labelColor=192e2a&cacheSeconds=3600)](https://github.com/josemilezana/Sintonauta/forks)
+[![Contributors](https://img.shields.io/github/contributors/josemilezana/Sintonauta?label=contributors&color=286a58&labelColor=192e2a&cacheSeconds=3600)](https://github.com/josemilezana/Sintonauta/graphs/contributors)
+[![Open issues](https://img.shields.io/github/issues/josemilezana/Sintonauta?label=open%20issues&color=286a58&labelColor=192e2a&cacheSeconds=3600)](https://github.com/josemilezana/Sintonauta/issues)
 
 ## What the counters measure
 
