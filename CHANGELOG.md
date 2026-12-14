@@ -1,12 +1,16 @@
 # Changelog
 
-## 1.1.0-dev5 · December 14, 2026 (development preview)
+## 1.1.0 · December 14, 2026
+
+Stable release of the tested 1.1.0-dev5 web code. The internal label is retained; only packaging and documentation change. The maintainer confirmed the hosted installation and background playback using Android 1.0.1.
+
+Known limitation: local Firefox for Android through Tailscale can suspend playback in the background. The underlying cause is not confirmed.
 
 - Add a customizable Home screen with seven modules, compact navigation shortcuts, a return-to-top control and sign-out.
 - Preserve and display episode duration and resume progress when available; check every subscribed podcast for recent episodes with limited concurrency.
 - Add optional per-account listening history and 7/30-day statistics, with per-station and per-podcast rankings, 30-day retention, export, erasure and opt-out controls.
 - Restore the GitHub sign-in icon and distinguish web installation and authenticated Android download.
-- Keep existing accounts, playlists, catalog, content policies and provider consent. Android 1.0.1 and the packaged 1.0.4 release are unchanged.
+- Keep existing accounts, playlists, catalog, content policies and provider consent. Android 1.0.1 and the previous 1.0.4 release remain unchanged.
 
 
 ## 1.0.4 · December 14, 2026

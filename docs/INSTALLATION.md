@@ -12,15 +12,15 @@ The web app is in Spanish. This guide describes controls in English and retains 
 
 ## Verify the release ZIP
 
-The packaged 1.0.4 release is the stable download described below. For the 1.1.0-dev5 development preview on `main`, audit the checkout, then generate a matching source archive with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.1.0-dev5-source.zip"`. Do not reuse the older archive for a modified service.
+The packaged 1.1.0 release contains the validated web code identified internally as 1.1.0-dev5. For a modified service, audit the checkout and generate its matching source archive using `tools/fuentes.py`; do not reuse an older archive.
 
-For the [source ZIP attached to v1.0.4](https://github.com/josemilezana/Sintonauta/releases/download/v1.0.4/Sintonauta-1.0.4-source.zip), run this command in the download directory on macOS or Linux.
+For the [source ZIP attached to v1.1.0](https://github.com/josemilezana/Sintonauta/releases/download/v1.1.0/Sintonauta-1.1.0-source.zip), run this command in the download directory on macOS or Linux.
 
 ```sh
-shasum -a 256 Sintonauta-1.0.4-source.zip
+shasum -a 256 Sintonauta-1.1.0-source.zip
 ```
 
-Compare the digest to the checksum in the [release notes](https://github.com/josemilezana/Sintonauta/releases/tag/v1.0.4). GitHub builds its automatic archives separately. This checksum applies only to the named ZIP.
+Compare the digest to the checksum in the [release notes](https://github.com/josemilezana/Sintonauta/releases/tag/v1.1.0). GitHub builds its automatic archives separately. This checksum applies only to the named ZIP.
 
 ## Install
 
@@ -112,7 +112,7 @@ The local snapshot contains no play counts. Selecting iVoox shows a link to the 
 php tools/almacen.php migrar
 ```
 
-Version 1.0.4 reuses the v2 catalog without rebuilding it. Keep the private legacy directory for accounts that reference older curated shows. Check the web and CLI extension sets, sign-in, station playback, tab navigation, podcast filtering, saved positions, offline playback and sign-out.
+Version 1.1.0 reuses the v2 catalog without rebuilding it. Keep the private legacy directory for accounts that reference older curated shows. Check the web and CLI extension sets, sign-in, station playback, tab navigation, podcast filtering, saved positions, offline playback and sign-out.
 
 The checked sign-in option creates a separate HttpOnly, SameSite=Lax cookie, marked Secure on HTTPS. It contains 32 random bytes represented in hexadecimal. The optional `devices` record stores a SHA-256 digest, account ID and version, expiry, seat and offline reference. The 90-day window renews at most once per day. Each account can remember 16 devices. The earliest expiry is retired first. An expired PHP session can be restored after checking credentials, account state and capacity. The app preserves offline time limits.
 
