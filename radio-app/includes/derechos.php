@@ -20,7 +20,7 @@ $pwd=static function(string $label,string $extra=''){ ?>
 <form data-sn="name" class="account-form"><label>Nombre<input name="name" required maxlength="80" value="<?=e($user['name'])?>"></label><?php $pwd('Guardar nombre'); ?></form>
 <form data-sn="mail" class="account-form"><label>Nuevo correo<input name="email" type="email" required></label><?php $pwd('Enviar código al nuevo correo'); ?></form>
 <form data-sn="verify" class="account-form"><label>Código del nuevo correo<input name="code" inputmode="numeric" pattern="[0-9]{6}" required></label><?php $pwd('Confirmar el cambio y cerrar sesiones'); ?></form></details>
-<details><summary>Borrar historial de escucha</summary><p>Se borrarán el último punto del servidor, las marcas de novedades y el progreso de episodios en este dispositivo. Los otros equipos se actualizarán al entrar con red. Se mantienen los favoritos, las listas y las descargas.</p>
+<details><summary>Borrar historial de escucha</summary><p>Se borrarán el historial y las estadísticas de Inicio, el último punto del servidor, las marcas de novedades y el progreso de episodios en este dispositivo. Los otros equipos se actualizarán al entrar con red. Se mantienen los favoritos, las listas y las descargas.</p>
 <form class="account-form" data-sn="history" data-confirm="¿Borrar ahora el historial y detener la reproducción?"><?php $pwd('Borrar historial'); ?></form></details>
 <details><summary>Borrar los datos de este dispositivo</summary>
 <p>Se eliminarán las descargas, el progreso y las preferencias locales de esta cuenta en este navegador. Se cerrará la sesión. La cuenta y la colección del servidor se conservarán.</p>

@@ -30,12 +30,25 @@
 
 These screenshots show Sintonauta 1.0.4 in a mobile browser with a sample station list, podcast catalog and episodes. Select any screenshot to enlarge it.
 
+## Development preview — 1.1.0-dev5
+
+The `main` branch now includes a personalized Home screen, tested in a local MAMP installation. The last packaged release is still [1.0.4](https://github.com/josemilezana/Sintonauta/releases/tag/v1.0.4); the hosted site and Android binary are updated separately. Existing screenshots show the previous release, not the new Home screen.
+
+- Seven independent modules: greeting, continue listening, six most-listened stations, new episodes, recent listening, podcast discovery and personal statistics.
+- Home opens by default. Each account can reorder and hide modules; quick-access icons, a return-to-top control and sign-out are available from Home.
+- Resume shows the saved position and total episode duration when available. New episodes are checked across all subscriptions with bounded concurrency, respecting source and connection permissions.
+- Personal listening statistics cover 7 or 30 days, including daily activity, radio/podcast totals and up to five stations or podcasts plus an Others category. Earlier unclassified podcast listening cannot be attributed retrospectively.
+- Listening history is optional and requires confirmation before recording. The preference is suggested for users who have not decided; explicit opt-outs are respected. It is stored by the instance, kept for up to 30 days with activity-driven cleanup, and can be exported or cleared in account settings. No external analytics service is used. Recommendations use the local Podcast Index catalog and subscriptions/preferences, not external AI.
+- The sign-in screen restores the GitHub icon and provides web installation and Android download options. APK download requires authentication and an operator-provided package; this update does not rebuild Android.
+
+For development, check out `main`, verify the distribution with `python3 -B tools/auditar.py`, and build the matching source ZIP using `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.1.0-dev5-source.zip"`. Keep it outside the checkout until deploying it as `radio-app/includes/sintonauta-source.zip`. Preserve existing configuration, accounts and catalog. Do not deploy the 1.0.4 source ZIP with the new code. HTTPS is required outside localhost; configure trusted reverse proxies at the server, not by accepting untrusted forwarded headers.
+
 ## Listening with Sintonauta
 
 - **Live radio.** Find Spanish stations through Radio Browser. Drag favorites into order. When coverage drops, the player retries until you stop or change the station.
 - **Podcast discovery.** Search a local Podcast Index catalog by title, creator or topic. Combine language, category and provider filters. Relevance favors exact titles and active shows with a publishing history. Choose iVoox for a link to its weekly top 100.
 - **Episode controls.** Adjust speed, set a sleep timer, keep favorites and save authorized episodes for offline listening. Downloads start disabled until the operator verifies permission. iVoox playback requires permission and a connection.
-- **Separate accounts.** Invite other listeners without sharing collections. Keep a personal device signed in for up to 90 days at a time, renewed with use. Sign out from the top right of the account screen.
+- **Separate accounts.** Invite other listeners without sharing collections. Keep a personal device signed in for up to 90 days at a time, renewed with use. Sign out from Home or the account screen.
 - **Privacy controls.** Export account data, review active sessions, clear playback history and choose whether to load external covers. Podcast and episode artwork loads directly from the publisher.
 
 A fresh installation starts with empty station and podcast collections. The TV tab is a placeholder.
@@ -54,6 +67,8 @@ Choose the [web installation option](docs/INSTALLATION.md#install-the-web-app) o
 The optional [Android client](android/README.md) uses Media3 to keep radio and podcasts playing when you switch apps or lock your phone. You can pause, resume or seek from the lock screen. If you install the web app, your browser handles playback.
 
 ## Run your own instance
+
+The steps below refer to the packaged 1.0.4 release. For the development preview on `main`, follow the note above and build the matching source ZIP.
 
 Use PHP 8.3 or later, Python 3 for the tools and HTTPS outside localhost. The [installation guide](docs/INSTALLATION.md) lists PHP extensions, storage settings and the optional SQLite catalog.
 

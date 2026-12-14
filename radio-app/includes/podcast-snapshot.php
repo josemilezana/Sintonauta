@@ -170,11 +170,15 @@ function podcast_display_collection(array $user,array $ids):array {
             if(!$query){
                 $db=podcast_snapshot_db();
                 if(!$db)break;
-                $query=$db->prepare('SELECT url,image FROM programs WHERE id=?');
+                if ((int)$db->query('PRAGMA user_version')->fetchColumn()===2) {
+                    $query=$db->prepare('SELECT p.url,p.image,f.lang,c.label AS category FROM programs p LEFT JOIN facets f ON f.id=p.id LEFT JOIN categories c ON c.id=f.main WHERE p.id=?');
+                } else $query=$db->prepare('SELECT url,image FROM programs WHERE id=?');
             }
             $query->execute([$entry]);
             $row=$query->fetch();
             if(!$row || podcast_index_feed_key($p['feed'])!==podcast_index_feed_key((string)$row['url']))continue;
+            $meta=array_filter(['lang'=>$row['lang']??null,'category'=>$row['category']??null],static fn($v)=>is_string($v)&&$v!=='');
+            if ($meta) $shows[$id]['meta']=$meta+($p['meta']??[]);
             $current=podcast_cover_https((string)$row['image']);
             if($current!=='' && $current!==($p['logo']??'')){
                 $shows[$id]['coverAlternates']=array_values(array_filter([$p['logo']??'']));

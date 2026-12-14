@@ -886,7 +886,12 @@ async function open(podcast,target=null,fromDetail=false){
         $('feed-retry').hidden=false;
     }
 }
-window.RadioPodcasts={episodeRow,syncEpisodeButtons,reveal(podcast,episode){
+window.RadioPodcasts={episodeRow,syncEpisodeButtons,
+    homeShows(){return selected.map(id=>programs.get(id)).filter(Boolean);},
+    homeLatest(podcast){if(!selected.includes(podcast.id))return Promise.reject(new Error('Podcast no suscrito.'));return fetchEpisodes(podcast,1);},
+    async homeResume(){if(window.RadioPlayer.resumeHome())return true;await offerLastEpisode();return window.RadioPlayer.resumeHome();},
+    homeDiscover(podcast){window.RadioNavigation.show('podcasts');$('pod-add').click();if(picker.open)openDetail(podcast,$('pod-add'));},
+    reveal(podcast,episode){
     window.RadioNavigation.show('podcasts',{openEpisode:true});
     open(programs.get(podcast.id) || podcast,episode);
 }};

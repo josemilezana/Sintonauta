@@ -62,9 +62,9 @@
     try {
         const local = JSON.parse(sessionStorage.getItem(key));
         if (local && buttons.has(local.section) && Number.isSafeInteger(local.updated) && local.updated > updated) {
-            first = local.section;
+            // Conserva el reloj, pero no restaura la pestaña anterior al cargar.
             updated = local.updated;
-            pending = local;
+            sessionStorage.removeItem(key);
         }
     } catch {}
     nav.addEventListener('click', event => {

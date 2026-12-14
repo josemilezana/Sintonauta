@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0-dev5 · December 14, 2026 (development preview)
+
+- Add a customizable Home screen with seven modules, compact navigation shortcuts, a return-to-top control and sign-out.
+- Preserve and display episode duration and resume progress when available; check every subscribed podcast for recent episodes with limited concurrency.
+- Add optional per-account listening history and 7/30-day statistics, with per-station and per-podcast rankings, 30-day retention, export, erasure and opt-out controls.
+- Restore the GitHub sign-in icon and distinguish web installation and authenticated Android download.
+- Keep existing accounts, playlists, catalog, content policies and provider consent. Android 1.0.1 and the packaged 1.0.4 release are unchanged.
+
+
 ## 1.0.4 · December 14, 2026
 
 First release in this repository. The web interface remains in Spanish. The Android client has its own version, 1.0.1.

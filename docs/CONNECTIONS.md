@@ -31,3 +31,6 @@ Android 1.0.1 opens the site's interface and streams directly from HTTPS sources
 Check operator contact details, retention, privacy notices and access to corresponding source. Respect publisher restrictions, advertisements and original links. Keep private feed links and third-party catalogs out of the software distribution.
 
 [Privacy](../PRIVACY.md) · [Content policy](../CONTENT_POLICY.md) · [Licensing](../LICENSING.md) · [Dependencies](../THIRD_PARTY_LICENSES.md) · [iVoox terms](https://legal.ivoox.com/)
+
+
+Home checks subscribed podcast feeds through the existing authenticated endpoints, with limited concurrency and the same provider policies. Recommendations query the local catalog. Optional personal listening history is sent only to the same Sintonauta instance for storage with the account; no additional analytics provider is involved.

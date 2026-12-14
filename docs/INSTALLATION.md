@@ -12,6 +12,8 @@ The web app is in Spanish. This guide describes controls in English and retains 
 
 ## Verify the release ZIP
 
+The packaged 1.0.4 release is the stable download described below. For the 1.1.0-dev5 development preview on `main`, audit the checkout, then generate a matching source archive with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.1.0-dev5-source.zip"`. Do not reuse the older archive for a modified service.
+
 For the [source ZIP attached to v1.0.4](https://github.com/josemilezana/Sintonauta/releases/download/v1.0.4/Sintonauta-1.0.4-source.zip), run this command in the download directory on macOS or Linux.
 
 ```sh

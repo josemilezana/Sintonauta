@@ -12,7 +12,7 @@ import tempfile
 sys.dont_write_bytecode=True
 from auditar import ROOT, allowed, audit, digest
 
-VERSION='1.0.4'
+VERSION='1.1.0-dev5'
 BASE='0.9.13'
 SOURCE=ROOT/'radio-app'
 PRIVATE=(ROOT/'local/distribucion.txt').is_file()
@@ -51,7 +51,7 @@ def receipt(backup, meta, phase):
     write(backup/'recibo.json',json.dumps(meta,sort_keys=True,indent=2).encode())
 
 def last(private, app):
-    records=sorted(private.glob('retorno-1.0.4-*/recibo.json'),key=lambda p:p.stat().st_mtime_ns,reverse=True)
+    records=sorted(private.glob('retorno-'+VERSION+'-*/recibo.json'),key=lambda p:p.stat().st_mtime_ns,reverse=True)
     for record in records:
         if record.is_symlink() or record.parent.is_symlink(): raise ValueError('Copia enlazada.')
         meta=json.loads(record.read_text())

@@ -2,9 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/runtime.php';
+require_once __DIR__.'/home.php';
 if (!defined('RADIO_ACCOUNTS_FILE')) $config = radio_bootstrap();
 define('RADIO_DEFAULT_PODCASTS',array_values(array_intersect(['pedal-vintage','milenio-3','mrr-radio'],array_keys(json_decode(file_get_contents(__DIR__.'/podcast-fijos.json'),true)?:[]))));
-const RADIO_NAV_SECTIONS = ['radio','podcasts','tv','account'];
+const RADIO_NAV_SECTIONS = ['home','radio','podcasts','tv','account'];
 const RADIO_PRIVATE_PREFIX = "<?php exit; ?>\n";
 
 final class RadioAccountError extends RuntimeException {}
@@ -515,7 +516,7 @@ function radio_save_listening_point(mixed $payload,array $fields=[]): array
             'showName'=>radio_text(is_string($mark['showName'] ?? null) ? $mark['showName'] : '',160),
             'episode'=>$mark['episode'], 'title'=>radio_text($mark['title'], 360),
             'page'=>$mark['page'], 'publishedAt'=>is_int($mark['publishedAt'] ?? null) ? $mark['publishedAt'] : null,
-            'position'=>$mark['position'], 'updated'=>$mark['updated'], 'finished'=>$mark['finished']
+            'position'=>$mark['position'], 'duration'=>is_int($mark['duration']??null)&&$mark['duration']>0&&$mark['duration']<=31536000?$mark['duration']:null, 'updated'=>$mark['updated'], 'finished'=>$mark['finished']
         ];
         return ['updated'=>$mark['updated']];
     });
@@ -538,6 +539,7 @@ function radio_account_action(string $action, array $fields, ?array $config): ar
         case 'ivoox_choice': return rp_save_choice($fields);
         case 'site_privacy': sn_fail('Usa el panel de información legal.',410);
         case 'navigation': return radio_save_navigation($fields);
+        case 'home': return sn_home_action($fields);
         case 'playlists':
         case 'favorites':
         case 'download_reference':
