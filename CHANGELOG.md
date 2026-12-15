@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 · December 15, 2026
+
+Stable release of the validated 1.2.0-dev6 web code and Android 1.0.2 (version code 6). The maintainer confirmed local and hosted validation, including the new Android client signed with the original operator certificate. The internal web version label is retained; this release updates documentation and packaging only.
+
+- Personal podcast folders, persistent episode states and progress bars, and the cross-podcast Listen later queue.
+- Compact episode navigation and filters, scrolling long mini-player titles, and simpler radio navigation.
+- Indexed, paginated Home podcast suggestions with expansion and collapse; the existing Podcast Index catalog is reused.
+- Native background listening clock, respecting optional history consent, and version-aware authenticated APK update notices.
+- Preserve existing accounts, collections, catalog and provider restrictions. The source ZIP contains no site-specific APK, credentials or user data.
+
 ## 1.2.0-dev6 (validated development preview) · December 15, 2026
 
 - Add Android update notices on entry, version reporting and an isolated configurable HTTPS test client.

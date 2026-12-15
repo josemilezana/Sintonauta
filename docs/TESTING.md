@@ -51,10 +51,10 @@ Run the [native checks](../android/README.md#audio-and-reconnection-checks) and 
 
 Using fictional accounts and permitted sources, verify that Home is the initial tab, module ordering and visibility persist per account, and the navigation shortcuts, return-to-top button and sign-out work at narrow mobile widths. Check all subscriptions are visited for new episodes, including a collection larger than eight, and blocked/failed sources do not prevent other results. Check that the progress bar uses actual or supplied duration, never invented duration. Confirm history is not recorded before activation, explicit opt-out is retained, clear/export work, duplicate events do not inflate totals, and 7/30-day totals, rankings and Others reconcile. Check on a real device with screen locked; background timing is approximate. Test the GitHub link and APK authentication without changing the existing Android package.
 
-## 1.2.0 development checks
+## 1.2.0 regression checks
 
 Test two isolated accounts, folder assignment and deletion, multiple episode state saves arriving out of order, manual states without history consent, progress and history erasure, and a sequential cross-show queue. Check the compact episode header and long player titles at narrow widths. Test Home suggestions with the installed catalog, no FTS5, cursor paging, exclusions and changing filters. For Android 1.0.2, compile and run ListeningClockTest, then verify real background playback and statistics with the screen locked, pauses, buffering, seek, track change and consent changes; a successful unit test is not a device validation.
 
-## Android update notice (dev6)
+## Android update notice (1.2.0)
 
 The maintainer validated the DEV build on a phone against MAMP. Before production confirmation, verify the old official APK shows the new version, the new APK does not, browsers and DEV builds do not show misleading notices, unavailable or mismatched release files suppress the notice, and downloads still require authentication. Test the original signing certificate and app-link association before and after deployment.

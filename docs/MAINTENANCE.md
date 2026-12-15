@@ -13,9 +13,9 @@ Place the verified source ZIP at `htdocs/radio-app/includes/sintonauta-source.zi
 
 ## Upgrade an existing site
 
-**Release 1.1.0 (web label 1.1.0-dev5):** the public installer still creates new MAMP instances only. Existing sites should stage the updated code separately, retain their private data, catalog and configuration, and follow the backup and verification steps below. No new account schema conversion is required for Home; optional preferences and statistics are added to existing accounts. Build the matching source ZIP with `tools/fuentes.py` from the exact distributed tree. Do not overwrite locally configured proxy settings or replace the Android package. Verify the exact deployed code and source package; do not overwrite local configuration.
+**Release 1.2.0 (web label 1.2.0-dev6):** the public installer still creates new MAMP instances only. Existing sites should stage the updated code separately, retain their private data, catalog and configuration, and follow the backup and verification steps below. No new account schema conversion is required for Home; optional preferences and statistics are added to existing accounts. Build the matching source ZIP with `tools/fuentes.py` from the exact distributed tree. Do not overwrite locally configured proxy settings. Replace the Android package only with a verified signed update for your installation, together with its corresponding source and metadata. Verify the exact deployed code and source package; do not overwrite local configuration.
 
-1. Extract and verify 1.1.0 in a separate private folder. Review changes against the version you run. Preserve your site's configuration, ownership, permissions, URL, storage paths, catalog and customizations.
+1. Extract and verify 1.2.0 in a separate private folder. Review changes against the version you run. Preserve your site's configuration, ownership, permissions, URL, storage paths, catalog and customizations.
 2. Stop writes. Back up the current code, private settings and data together. Include the external catalog, legacy references and site-specific Android files separately. Test the backup in isolation.
 3. Point the new copy's CLI at the existing private configuration. Run `php tools/almacen.php migrar` and `php tools/almacen.php verificar`. Home requires no destructive account schema conversion or v2 catalog rebuild from 1.0.4. Existing listeners may see a terms review. Verify the new invitation and download policies.
 4. Stage only public web files. Preserve the existing runtime data and access rules. Switch releases atomically when possible. If updating files individually, activate `index.php` last and keep the site offline until complete.
@@ -43,7 +43,7 @@ Use a separate branch for changes. Follow the [test plan](TESTING.md). Keep gene
 ## Package the source
 
 ```sh
-python3 -B tools/fuentes.py "$HOME/Sintonauta-1.1.0-source.zip"
+python3 -B tools/fuentes.py "$HOME/Sintonauta-1.2.0-source.zip"
 ```
 
 Use a new path outside the project. The tool audits the public distribution, writes a ZIP, verifies its contents and prints the digest. It does not publish. Compression may vary with zlib versions. Compare extracted files against the manifest. For a modified service, provide the matching source including your modifications.
@@ -67,6 +67,6 @@ inkscape radio-app/assets/icon.svg --export-width=192 --export-filename=radio-ap
 inkscape radio-app/assets/icon.svg --export-width=512 --export-filename=radio-app/assets/icon-512.png
 ```
 
-## 1.2.0 development upgrade
+## 1.2.0 upgrade and Android update
 
-Preserve the account and per-account podcast collection files. Folders, states, progress and the Listen later queue are additive account data; no catalog rebuild is required. Verify privacy export and history erasure, existing playlists, queue order, episode states, Home suggestions and rollback without restoring old user data. Keep Android 1.0.1 until the new official build is signed and validated in production. Update metadata, signed APK and matching Android source atomically; the notice compares version codes and checks both digests. The public metadata endpoint exposes only availability and version, never credentials or file paths.
+Preserve the account and per-account podcast collection files. Folders, states, progress and the Listen later queue are additive account data; no catalog rebuild is required. Verify privacy export and history erasure, existing playlists, queue order, episode states, Home suggestions and rollback without restoring old user data. The hosted Android 1.0.2 update was signed with the original certificate and validated by the maintainer; independent operators must verify their own signed build before replacing 1.0.1. Update metadata, signed APK and matching Android source atomically; the notice compares version codes and checks both digests. The public metadata endpoint exposes only availability and version, never credentials or file paths.

@@ -4,7 +4,7 @@ import argparse, hashlib, sys, zipfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 from auditar import ROOT, audit
-LABEL='Sintonauta-1.2.0-dev6'
+LABEL='Sintonauta-1.2.0'
 def build(dest):
     if not dest.name.endswith('.zip') or ROOT in dest.parent.resolve().parents or dest.parent.resolve()==ROOT:
         raise ValueError('Indica un ZIP nuevo fuera de la carpeta de la distribución.')
