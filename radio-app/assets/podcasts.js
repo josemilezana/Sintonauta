@@ -82,7 +82,7 @@ function filterCollection() {
     const query = words($('pod-query').value);
     let visible = 0;
     for (const card of collection.children) {
-        card.hidden = !matching(programs.get(card.dataset.id), query);
+        card.hidden = !matching(programs.get(card.dataset.id), query) || !(window.SnPodcastTools?.folderMatches(card.dataset.id)??true);
         if (!card.hidden) visible++;
     }
     $('pod-count').textContent = visible + ' de ' + selected.length + ' podcasts';
@@ -557,7 +557,9 @@ function episodeRow(episode, source, afterPlay=null) {
     const facts = node('span', [afterPlay ? podcast.name : '',date, length].filter(Boolean).join(' · '));
     const badge = node('span', '', 'episode-availability');
     meta.append(facts, badge);
+    if(window.SnPodcastTools)meta.append(window.SnPodcastTools.stateChip(episode));
     copy.append(excerpt, meta);
+    if(window.SnPodcastTools)copy.append(window.SnPodcastTools.progressBar(episode));
 
     const available = !!episode.url && !episode.restricted;
     const action = node(available ? 'button' : 'a', '', 'episode-play');
@@ -632,12 +634,13 @@ function resetRows(){
     filterVersion++;
     expanding=false;
     archiveError=false;
-    $('archive-retry').hidden=true;
+    $('archive-retry').hidden=true;$('sn-episode-more').hidden=true;
     $('older-status').textContent='';
 }
 function matchingEpisodes(source) {
     const query=words($('episode-search').value);
-    return query.length ? source.episodes.filter(e=>query.every(q=>RadioFilters.normalize(e.title+' '+e.description).includes(q))) : source.episodes;
+    const state=$('sn-episode-filter').value;
+    return source.episodes.filter(e=>(!query.length||query.every(q=>RadioFilters.normalize(e.title+' '+e.description).includes(q)))&&(state==='all'||window.SnPodcastTools?.state(e.id)===state));
 }
 function render() {
     if (!feed) return;
@@ -648,23 +651,30 @@ function render() {
     count.setAttribute('aria-label',count.title);
     const container=$('episodes');
     container.querySelector('.no-matches')?.remove();
+    const keep=new Set(visible.map(e=>e.id));
+    for(const [id,row] of visibleRows){if(!keep.has(id)&&row.isConnected)row.remove();}
     visible.forEach((episode,index)=>{
         let row=visibleRows.get(episode.id);
         if (!row) { row=episodeRow(episode,feed); visibleRows.set(episode.id,row); }
         if (container.children[index]!==row) container.insertBefore(row,container.children[index] || null);
     });
     if (!visible.length) container.append(node('p',total?'No hay episodios con esa búsqueda.':'No hay episodios disponibles.','no-matches'));
-    sentinel.hidden=archiveError || !(visible.length<filtered.length || feed.hasOlder);
+    const statusFilter=$('sn-episode-filter').value!=='all';
+    sentinel.hidden=archiveError || !(visible.length<filtered.length || (!statusFilter&&feed.hasOlder));
+    $('sn-episode-more').hidden=!(statusFilter&&feed.hasOlder&&!archiveError);
+    $('sn-episode-more').disabled=expanding;
     syncEpisodeButtons();
 }
 async function fillPage(source,version) {
     if (expanding) return;
     expanding=true;
-    const searching=!!$('episode-search').value.trim();
+    const statusFilter=$('sn-episode-filter').value!=='all',searching=!!$('episode-search').value.trim()||statusFilter;
+    let scanned=0;
     const active=()=>feed===source && filterVersion===version && !$('podcast-panel').hidden && !document.hidden;
     try {
         if (searching) await new Promise(resolve=>setTimeout(resolve,450));
-        while (active() && source.hasOlder && matchingEpisodes(source).length<limit) {
+        while (active() && source.hasOlder && matchingEpisodes(source).length<limit && (!statusFilter||scanned<2)) {
+            scanned++;
             $('older-status').textContent=searching?'Buscando en el archivo · '+source.episodes.length+' episodios revisados…':'Cargando episodios…';
             await source.loadOlder();
             if (searching && active()) {
@@ -827,7 +837,7 @@ async function open(podcast,target=null,fromDetail=false){
     }
 
     returnToDetail=fromDetail;
-    $('podcast-back').textContent=fromDetail?'← Ficha':'← Podcasts';
+    $('podcast-back').title=fromDetail?'Volver a la ficha del podcast':'Volver a los podcasts';
     $('podcast-back').setAttribute('aria-label',fromDetail?'Volver a la ficha del podcast':'Volver a los podcasts');
     const existing=feed, playing=window.RadioPlayer.feed;
     const token=++request;
@@ -912,6 +922,9 @@ $('podcast-back').onclick=()=>{
  card?.scrollIntoView({block:'nearest'});
 };
 $('feed-retry').onclick=()=>open(show,retryTarget,returnToDetail);
+document.addEventListener('sn-podcast-tools-change',()=>{filterCollection();if(feed&&!$('episode-panel').hidden)render();});
+$('sn-episode-filter').onchange=()=>{limit=20;resetRows();render();if(feed?.hasOlder&&matchingEpisodes(feed).length<limit)fillPage(feed,filterVersion);};
+$('sn-episode-more').onclick=()=>{if(feed&&!expanding){limit=Math.max(limit,matchingEpisodes(feed).length+20);fillPage(feed,filterVersion);}};
 $('episode-search').oninput=()=>{
     limit=20; resetRows(); render();
     $('episode-panel').scrollIntoView({block:'start',behavior:'instant'});

@@ -24,6 +24,7 @@ public final class PodcastService extends Service {
     private static final String ACTION=BuildConfig.APPLICATION_ID+".podcast.";
     interface Observer {
         void episode(String id,String event,EpisodePlan state);
+        void listening(String id,long ms,boolean end);
         void chunk(String id,long offset,int count,CompletableFuture<byte[]> result);
     }
     static final class Track {
@@ -31,6 +32,7 @@ public final class PodcastService extends Service {
         long bytes, sleep;
         boolean local;
         final EpisodePlan state=new EpisodePlan();
+        final ListeningClock listening=new ListeningClock();
     }
     private static WeakReference<Observer> observer=new WeakReference<>(null);
     private static PodcastService current;
@@ -87,6 +89,11 @@ public final class PodcastService extends Service {
         }
     };
     private ExoPlayer player;
+    private void meter(boolean running,boolean end){
+        if(track==null)return;
+        long total=track.listening.sample(now(),running);
+        Observer o=observer.get();if(o!=null)o.listening(track.id,total,end);
+    }
     private boolean published,ready,buffering;
     private long stableSince, metadataLength;
     private String lastLabel;
@@ -173,6 +180,7 @@ public final class PodcastService extends Service {
                 }
                 @Override public void onIsPlayingChanged(boolean value){
                     if(ex!=player)return;
+                    meter(value,false);
                     stableSince=value?now():0;
                     if(value){buffering=false;report("playing");}
                 }
@@ -310,6 +318,7 @@ public final class PodcastService extends Service {
         capture();
         EpisodePlan p=track.state;
         boolean playing=player!=null&&player.isPlaying();
+        meter(playing,p.ended);
         boolean held=audio.focus.waiting();
         p.ready=ready;p.playing=playing;
         String phase=p.ended?"ended":p.paused?"paused":held?"interrupted":playing?"playing":buffering?"buffering":"waiting";
@@ -346,12 +355,13 @@ public final class PodcastService extends Service {
         notifyPage(track,"time".equals(event)?phase:event);
     }
     private void release(){
+        meter(false,false);
         ExoPlayer old=player;player=null;
         if(old!=null)old.release();
     }
     private void clear(){
         ui.removeCallbacks(timer);ui.removeCallbacks(reconnect);
-        track=null;audio.release();release();
+        meter(false,true);track=null;audio.release();release();
     }
     private void finish(String reason){
         capture();Track old=track;clear();

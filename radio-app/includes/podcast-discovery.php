@@ -280,6 +280,72 @@ function pi_slice(PDO $db,array $criteria,string $match,array $cats,string $colu
     return pi_statement($db,$sql,$args)->fetchAll(PDO::FETCH_COLUMN);
 }
 
+// Inicio solo necesita una página de fichas, nunca una búsqueda FTS ni un COUNT global.
+function pi_home_page(PDO $db,array $info,array $params): array
+{
+    $rev=$info['build_id'];
+    $options=json_decode($info['options'],true,512,JSON_THROW_ON_ERROR);
+    $f=pi_filters($params['filters'] ?? '{}');
+    if (($params['q']??'')!=='' || ($params['collection']??'')!=='' ||
+        array_diff(array_keys($f),['lang','cats','recent','explicit','sort']) ||
+        ($f['explicit']??'')!=='exclude' || ($f['sort']??'')!=='newest')
+        throw new InvalidArgumentException('Filtros de sugerencias no válidos.');
+    $category=$params['category']??'';
+    if(!is_string($category)||!preg_match('/^[^\p{C}]{0,80}$/uD',$category))
+        throw new InvalidArgumentException('Categoría de sugerencias no válida.');
+    $response=['mode'=>'snapshot','advanced'=>true,'homeSuggest'=>true,'revision'=>$rev,
+        'next'=>null,'podcasts'=>[],'total'=>null];
+    if($category!=='' && empty($f['cats'])){
+        $ids=[];$fold=radio_fold($category);
+        foreach($options['categories']??[] as $c){
+            if(radio_fold((string)$c['label'])===$fold)$ids[]=(int)$c['id'];
+        }
+        // An unknown category is an empty stage, not a text search.
+        if(!$ids)return $response;
+        $f['cats']=array_values(array_unique($ids));sort($f['cats'],SORT_NUMERIC);
+    }
+    $day=new DateTimeImmutable('today',new DateTimeZone('UTC'));
+    $criteria=pi_predicates($f,'',$day);
+    $criteria[0][]='f.id<=?';$criteria[1][]=(int)$info['max_official'];
+    $sig=substr(hash('sha256',json_encode(['home-suggest-v1',$rev,$day->format('Y-m-d'),$f])),0,20);
+    $last=null;$after=$params['after']??'0';
+    if(!is_string($after)&&!is_int($after))throw new InvalidArgumentException('Página no válida.');
+    if((string)$after!=='0'&&$after!==''){
+        if(($params['revision']??'')!==$rev)return ['mode'=>'restart'];
+        if(!preg_match('/^([a-f0-9]{20})\.(\d{1,18})$/D',(string)$after,$m))
+            throw new InvalidArgumentException('Cursor de sugerencias no válido.');
+        if($m[1]!==$sig)return ['mode'=>'restart'];
+        $last=pi_statement($db,'SELECT id,newest FROM facets WHERE id=?',[(int)$m[2]])->fetch();
+        if(!$last||$last['newest']===null)return ['mode'=>'restart'];
+    }
+    // Use the catalogue's date index, including its language prefix when available.
+    // Do not touch the FTS table; older MAMP SQLite builds may not support its tokenizer.
+    $index=in_array('f.lang=?',$criteria[0],true)?'facet_lang_newest':'facet_newest';
+    $ids=array_map('intval',pi_slice($db,$criteria,'',$f['cats']??[],'newest',true,'known',$last,0,
+        PODCAST_SNAPSHOT_PAGE+1,PHP_INT_MAX,$index));
+    if(count($ids)>PODCAST_SNAPSHOT_PAGE){array_pop($ids);$response['next']=$sig.'.'.end($ids);}
+    if(!$ids)return $response;
+    $slots=implode(',',array_fill(0,count($ids),'?'));
+    $rows=pi_statement($db,"SELECT p.*, f.lang, f.episodes, f.newest, c.label AS category FROM programs p
+        JOIN facets f ON f.id=p.id LEFT JOIN categories c ON c.id=f.main WHERE p.id IN ($slots)",$ids);
+    $cards=[];
+    while($r=$rows->fetch()){
+        $show=podcast_snapshot_program($r);
+        $show['meta']=array_filter(['lang'=>$r['lang'],'episodes'=>$r['episodes'],'newest'=>$r['newest'],
+            'category'=>$r['category'],'author'=>$r['author']?:null],static fn($v)=>$v!==null);
+        $cards[(int)$r['id']]=$show;
+    }
+    foreach($ids as $id){
+        if(!isset($cards[$id]))continue;
+        $show=$cards[$id];
+        if(!empty($show['directoryOnly'])||empty($show['feed']))continue;
+        if(function_exists('sn_banned')&&sn_banned($show))continue;
+        if(function_exists('rp_ivoox_blocked')&&rp_ivoox_blocked($show))continue;
+        $response['podcasts'][]=$show;
+    }
+    return $response;
+}
+
 function pi_page(PDO $db,array $info,array $params,string $q): array
 {
     $rev=$info['build_id'];

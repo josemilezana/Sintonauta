@@ -127,6 +127,8 @@
                 seq=0;
                 if(paused){id='';return;}
                 if(deadline && !remaining()){id='';deadline=0;pause();return;}
+                if(!offline&&item?.podcast&&item?.episode){const p=item.podcast,e=item.episode;
+                    document.dispatchEvent(new CustomEvent('sn-native-track',{detail:{job:id,record:{kind:'podcast',id:e.id,show:p.id,title:e.title,name:p.name,page:e.page||1,publishedAt:e.publishedAt??null}}}));}
                 send({cmd:'episode',id,after,local:!!file,bytes:file?.size||0,url:file?'':src,
                     title:title.slice(0,160),show:show.slice(0,160),rate,volume:el.muted?0:el.volume,
                     ms:Math.round(pos*1000),timer:remaining()});

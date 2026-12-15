@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-dev5 (development preview) · December 15, 2026
+
+- Add folders, episode states and individual progress, Listen later queue, compact navigation and scrolling long player titles.
+- Fix independent episode state synchronization and Home statistics.
+- Add indexed, bounded Home podcast suggestions with progressive filters and pagination.
+- Add experimental native listening clock source for Android 1.0.2; full build and device validation pending.
+
 ## 1.1.0 · December 14, 2026
 
 Stable release of the tested 1.1.0-dev5 web code. The internal label is retained; only packaging and documentation change. The maintainer confirmed the hosted installation and background playback using Android 1.0.1.

@@ -88,7 +88,9 @@ function actions(podcast,episode){
         const dl=document.createElement('button');dl.className='download-action action-icon with-label';
         wire(dl,'download',item,feedback);dl.dataset.episode=episode.id;paint(dl);bar.append(dl);
     }
-    panel.append(bar,feedback);return panel;
+    panel.append(bar);
+    if(window.SnPodcastTools)panel.append(window.SnPodcastTools.actions(podcast,episode,feedback));
+    panel.append(feedback);return panel;
 }
 const playerFavorite=$('player-favorite'),playerDownload=$('player-download'),feedback=$('player-action-status');
 const playerItem=()=>window.RadioPlayer.item;

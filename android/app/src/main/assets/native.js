@@ -1,6 +1,7 @@
 (() => {
     'use strict';
     if (window !== window.top || !window.SintonautaPort || window.SintonautaRadioNativa) return;
+    window.SnNativeMeterVersion=1;
     const port = window.SintonautaPort;
     const send = data => port.postMessage(JSON.stringify(data));
     let serial = 0;
@@ -36,6 +37,7 @@
                 .map(v=>({url:v.url,hls:v.type==='hls'}));
             if (!sources.length) {progress('manual');return;}
             const id=request=prefix+(++serial);
+            document.dispatchEvent(new CustomEvent('sn-native-track',{detail:{job:id,record:{kind:'radio',id:s.id,show:'',title:s.name,name:s.name,page:1,publishedAt:null}}}));
             progress('opening');
             timer=setTimeout(()=>{if(request===id){cancel();progress('manual');}},12000);
             send({cmd:'play',id,name:station,sources,volume:audio.volume});

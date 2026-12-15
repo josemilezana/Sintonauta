@@ -30,23 +30,67 @@ try {
  const local = JSON.parse(store.get('listening-point'));
  if (local?.updated > acknowledged) bookmark = local;
 } catch { /* The account copy is available even when browser storage is disabled. */ }
-let lastAttempt = 0, sending = 0;
+let lastAttempt = 0, sending = 0, sendAgain = false, marksClosed = false;
+let keepEpisodeStates = JSON.parse(document.getElementById('home-data').textContent).tracking === true;
+const pendingMarks = new Map();
+function rememberMark(mark){
+ if(!keepEpisodeStates||marksClosed||window.snClearing||!mark)return;
+ pendingMarks.set(mark.episode,mark);
+ if(pendingMarks.size>64)pendingMarks.delete(pendingMarks.keys().next().value);
+}
+document.addEventListener('sn-home-tracking',({detail})=>{
+ keepEpisodeStates=detail===true;
+ if(!keepEpisodeStates)pendingMarks.clear();
+});
+document.addEventListener('sintonauta-invalidate',()=>{marksClosed=true;pendingMarks.clear();});
 function syncBookmark(immediate = false) {
- if (window.snClearing || !bookmark || bookmark.updated <= acknowledged || bookmark.updated === sending) return;
- if (!immediate && Date.now() - lastAttempt < 30000) return;
- const stamp = bookmark.updated;
- const body = new URLSearchParams({...RadioDownloads.fields(bookmark.episode),point:JSON.stringify(bookmark), csrf:document.getElementById('directory-dialog').dataset.csrf});
- sending = stamp;
- lastAttempt = Date.now();
- fetch('index.php?account=listening_point', {method:'POST', body, keepalive:true})
-  .then(async response => {
-   if (!response.ok) return;
-   const {updated} = await response.json();
-   if (Number.isSafeInteger(updated)) acknowledged = Math.max(acknowledged, updated);
-  }).catch(() => { /* Keep the browser copy and retry on the next save. */ })
-  .finally(() => { if (sending === stamp) sending = 0; });
+ if(window.snClearing||marksClosed)return;
+ if(sending){if(immediate)sendAgain=true;return;}
+ if(!immediate && Date.now()-lastAttempt<30000)return;
+ // A previously queued point must be recorded even if another episode is now playing.
+ const point=pendingMarks.values().next().value || (bookmark&&bookmark.updated>acknowledged?bookmark:null);
+ if(!point)return;
+ const stamp=point.updated;
+ const body=new URLSearchParams({...RadioDownloads.fields(point.episode),point:JSON.stringify(point),csrf:document.getElementById('directory-dialog').dataset.csrf});
+ sending=stamp;lastAttempt=Date.now();let ok=false;
+ fetch('index.php?account=listening_point',{method:'POST',body,keepalive:true})
+  .then(async response=>{
+   if(!response.ok){
+    if([400,403,404].includes(response.status)&&pendingMarks.get(point.episode)?.updated===stamp)pendingMarks.delete(point.episode);
+    return;
+   }
+   const {updated,episode_state}=await response.json();
+   if(!Number.isSafeInteger(updated))return;
+   acknowledged=Math.max(acknowledged,updated);ok=true;
+   if(pendingMarks.get(point.episode)?.updated===stamp)pendingMarks.delete(point.episode);
+   if(episode_state)document.dispatchEvent(new CustomEvent('sn-episode-state',{detail:episode_state}));
+   document.dispatchEvent(new Event('sn-episode-state-local'));
+  }).catch(()=>{})
+  .finally(()=>{
+   sending=0;
+   const again=sendAgain;sendAgain=false;
+   if(ok&&(again||[...pendingMarks.values()].some(p=>p.episode!==point.episode||p.finished)))syncBookmark(true);
+  });
 }
 window.addEventListener('online', () => syncBookmark(true));
+// Only overflowed podcast titles move, with a pause at both ends. Preserve textContent for Android metadata.
+const titleNode=document.getElementById('player-title');
+let titleFrame=0;
+function titleLayout(){
+ titleFrame=0;const expanded=document.getElementById('player-expand').getAttribute('aria-expanded')==='true';
+ const active=document.body.classList.contains('podcast-playing')&&!expanded;
+ const track=titleNode.firstElementChild;
+ if(!active){titleNode.classList.remove('sn-title-scroll');if(track?.classList.contains('sn-title-track'))titleNode.textContent=track.textContent;return;}
+ if(!track?.classList.contains('sn-title-track')){const span=document.createElement('span');span.className='sn-title-track';span.textContent=titleNode.textContent;titleNode.replaceChildren(span);}
+ const distance=Math.max(0,Math.ceil(titleNode.firstElementChild.getBoundingClientRect().width-titleNode.clientWidth));
+ const old=titleNode.classList.contains('sn-title-scroll');titleNode.classList.toggle('sn-title-scroll',distance>2);
+ const px=distance+'px';if(titleNode.style.getPropertyValue('--sn-title-distance')!==px){titleNode.style.setProperty('--sn-title-distance',px);titleNode.style.setProperty('--sn-title-time',Math.max(7,distance/30+4)+'s');}
+}
+function titleRefresh(){if(!titleFrame)titleFrame=requestAnimationFrame(titleLayout);}
+new MutationObserver(titleRefresh).observe(titleNode,{childList:true,characterData:true,subtree:true});
+if('ResizeObserver' in window)new ResizeObserver(titleRefresh).observe(titleNode);
+window.addEventListener('resize',titleRefresh);document.addEventListener('radio-player-item',titleRefresh);document.getElementById('player-expand').addEventListener('click',titleRefresh);titleRefresh();
+
 const expand = document.getElementById('player-expand');
 const options = document.getElementById('player-options');
 const miniProgress = document.getElementById('mini-progress');
@@ -74,8 +118,9 @@ const savedRate = store.get('podcast-rate');
 if ([...rateSelect.options].some(option => option.value === savedRate)) rateSelect.value = savedRate;
 let shuffle = store.get('podcast-mode') === 'shuffle';
 function drawMode() {
- modeButton.textContent = shuffle ? 'Aleatorio' : queue?.feed.playlist ? 'Secuencial' : 'Cronológico';
- modeButton.setAttribute('aria-pressed',String(shuffle));
+ const forced=!!queue?.feed.listenQueue;
+ modeButton.textContent = forced ? 'Cola · Secuencial' : shuffle ? 'Aleatorio' : queue?.feed.playlist ? 'Secuencial' : 'Cronológico';
+ modeButton.disabled=forced;modeButton.setAttribute('aria-pressed',String(shuffle&&!forced));
 }
 drawMode();
 function applyRate() {
@@ -85,6 +130,7 @@ function applyRate() {
 }
 rateSelect.onchange = () => {store.set('podcast-rate', rateSelect.value); applyRate()};
 modeButton.onclick = () => {
+ if(queue?.feed.listenQueue)return;
  shuffle = !shuffle;
  store.set('podcast-mode', shuffle ? 'shuffle' : 'chronological');
  syncNavigation();
@@ -250,13 +296,17 @@ function homeDurationSeconds(value){
 function saveProgress(immediate = false) { if(window.snClearing)return;
  if (isPodcast() && !current.offer && pendingResume === null && audio.getAttribute('src') && audio.readyState >= 1) {
   const position = audio.ended ? 0 : Math.floor(audio.currentTime);
-  const duration=homeDurationSeconds(audio.duration)||homeDurationSeconds(current.episode?.duration)||null;
+  const preview=!!(current.episode?.preview||current.episode?.originals);
+  const duration=homeDurationSeconds(audio.duration)||(!preview?homeDurationSeconds(current.episode?.duration):null)||null;
   if (Number.isFinite(position) && (position > 0 || audio.ended || bookmark?.episode === current.id)) {
    if (bookmark?.episode !== current.id || bookmark.position !== position || bookmark.finished !== audio.ended || (bookmark.duration??null)!==duration) {
     const updated = Math.max((bookmark?.updated || 0) + 1, Math.floor(resumeData.clock + performance.now() - clockStart));
+    const previousState=bookmark&&[bookmark.episode,bookmark.finished,bookmark.position>0].join('|');
     bookmark = {show:current.showId, list:current.listId || null, showName:current.region, episode:current.id, title:current.name.slice(0,360), page:current.page,
-     publishedAt:current.episode?.publishedAt ?? null, position, duration, finished:audio.ended, updated};
+     publishedAt:current.episode?.publishedAt ?? null, position, duration, finished:audio.ended, preview:!!(current.episode?.preview||current.episode?.originals), updated};
     store.set('listening-point',JSON.stringify(bookmark));
+    rememberMark(bookmark);
+    if(previousState!==[bookmark.episode,bookmark.finished,bookmark.position>0].join('|'))document.dispatchEvent(new Event('sn-episode-state-local'));
    }
    store.set('progress.'+current.id,String(position));
   }
@@ -399,8 +449,8 @@ function publishedAt(episode){
 function episodeStep(direction,choose=false) {
  if (!queue || !isPodcast()) return null;
  const source=queue.feed;
- const episodes=source.episodes.filter(playable);
- if (shuffle) {
+ const episodes=source.episodes.filter(e=>playable(e)&&(!source.listenQueue||!RPPrivacy.blocked(e.show||source.show,e)));
+ if (shuffle && !source.listenQueue) {
   // Volver en aleatorio recorre lo escuchado. Avanzar recupera primero ese mismo recorrido.
   for(let i=queue.cursor+direction;i>=0 && i<queue.history.length;i+=direction) {
    const episode=episodes.find(e=>e.id===queue.history[i]);
@@ -511,6 +561,8 @@ window.RadioPlayer={
  queueChanged(source){if(queue?.feed===source) syncNavigation()},
  get shuffle(){return shuffle},
  get bookmark(){return bookmark},
+ episodePendingState(id){const p=pendingMarks.get(id);return p?(p.finished?(p.preview?'partial':'done'):p.position>0?'partial':null):null;},
+ episodePendingProgress(id){const p=pendingMarks.get(id)||(bookmark?.episode===id?bookmark:null);return p?{position:p.finished&&p.duration?p.duration:p.position,duration:p.duration,finished:p.finished,preview:p.preview,at:p.updated}:null;},
  get episodeId(){return isPodcast()?current.id:null},
  get playing(){return isPodcast()&&!audio.paused},
  setIdlePodcast(inPodcasts,showName){
@@ -541,10 +593,10 @@ window.RadioPlayer={
   playQueued(episode,point);
  },
  playList(feed){
-  const options=feed.episodes.filter(playable);
+  const options=feed.episodes.filter(e=>playable(e)&&(!feed.listenQueue||!RPPrivacy.blocked(e.show||feed.show,e)));
   if(!options.length)return;
   queue=makeQueue(feed);
-  playQueued(shuffle ? randomEpisode(options) : options[0]);
+  playQueued(shuffle&&!feed.listenQueue ? randomEpisode(options) : options[0]);
  }
 };
 

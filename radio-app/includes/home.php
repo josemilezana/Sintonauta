@@ -14,7 +14,11 @@ function sn_home_data(array $u): array {
     $cut=gmdate('Y-m-d',time()-(SN_HOME_DAYS-1)*86400);
     $days=array_filter($h['days']??[],static fn($k)=>$k >= $cut,ARRAY_FILTER_USE_KEY);
     $recent=array_values(array_filter($h['recent']??[],static fn($r)=>($r['at']??0)>=time()-SN_HOME_DAYS*86400));
-    return ['order'=>$h['order']??SN_HOME_MODULES,'hidden'=>$h['hidden']??[],
+    $order=array_values(array_unique(array_merge(array_values(array_intersect(is_array($h['order']??null)?$h['order']:[],SN_HOME_MODULES)),SN_HOME_MODULES)));
+    $hidden=array_values(array_intersect(is_array($h['hidden']??null)?$h['hidden']:[],SN_HOME_MODULES));
+    // One-time restoration of the Statistics module after the dev1 upgrade.
+    if(empty($h['stats_layout_v2']))$hidden=array_values(array_diff($hidden,['stats']));
+    return ['order'=>$order,'hidden'=>$hidden,
         'tracking'=>($h['tracking']??false)===true,'tracking_changed'=>$h['tracking_changed']??null,'epoch'=>$h['epoch']??'',
         'days'=>$days,'recent'=>$recent];
 }
@@ -43,7 +47,7 @@ function sn_home_action(array $fields): array {
         return radio_edit_listener(static function(array &$u)use($p,$order,$hidden):array {
             $h=&$u['home'];$h??=[];
             if (($h['tracking']??false)!==$p['tracking'] || !isset($h['epoch'])) { $h['epoch']=bin2hex(random_bytes(16));$h['tracking_changed']=time(); }
-            $h['tracking']=$p['tracking'];$h['order']=$order;$h['hidden']=$hidden;
+            $h['tracking']=$p['tracking'];$h['order']=$order;$h['hidden']=$hidden;$h['stats_layout_v2']=true;
             return sn_home_data($u);
         });
     }

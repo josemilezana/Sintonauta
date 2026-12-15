@@ -85,6 +85,7 @@ function podcast_snapshot_page(array $params): array
     $db = podcast_snapshot_db();
     if (!$db) return ['mode'=>'missing', 'notice'=>'Instala el catálogo SQLite de Podcast Index para consultar sus fichas.'];
     $info = $db->query('SELECT name,value FROM info')->fetchAll(PDO::FETCH_KEY_PAIR);
+    if ($scope === 'podcastindex' && isset($info['build_id']) && ($params['home_suggest']??'')==='1') return pi_home_page($db,$info,$params);
     if ($scope === 'podcastindex' && isset($info['build_id'])) return pi_page($db,$info,$params,trim($q));
     $after=filter_var($params['after'] ?? 0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
     if ($after===false && isset($params['revision'])) return ['mode'=>'restart'];

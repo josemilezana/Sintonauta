@@ -213,7 +213,7 @@ function sn_action(string $a,array $f):array{
    return $state;
   });
   if($a==='sn_export'){
-   $fields=['id','name','email','role','created','active','dial','podcasts','podcast_index','pi_preferences','external_art','listening_point','navigation','ivoox_choice','consent_log','terms','terms_history','deletion_requested','history_cleared'];
+   $fields=['id','name','email','role','created','active','dial','podcasts','podcast_index','pi_preferences','external_art','listening_point','navigation','ivoox_choice','consent_log','terms','terms_history','deletion_requested','history_cleared','podcast_folders','podcast_folder_members','episode_states'];
    $sessions=sn_sessions($d,$u);
    foreach($sessions as &$row)unset($row['id']);
    foreach($lib['news']??[] as $k=>$news)unset($lib['news'][$k]['token']);
@@ -242,7 +242,7 @@ function sn_action(string $a,array $f):array{
     foreach($d['invites'] as &$invite)if(($invite['used']??null)===$id)$invite['email']=null;
     unset($invite);$u['email']=$r['email'];sn_clear_user($d,$id);break;
    case 'sn_local':break;
-   case 'sn_history':sn_home_clear($u);unset($u['listening_point']);$u['history_cleared']=(int)(microtime(true)*1000);break;
+   case 'sn_history':sn_home_clear($u);sn_pt_clear($u);unset($u['listening_point']);$u['history_cleared']=(int)(microtime(true)*1000);break;
    case 'sn_revoke':
     $k=sn_text($f,'sid',65);
     foreach(sn_sessions($d,$u) as $s)if($s['id']===$k&&!$s['actual']){
@@ -268,7 +268,7 @@ function sn_action(string $a,array $f):array{
 }
 function sn_maintenance(array $d):void{
  $start=$d['privacy_start']??null;if(!$start||($d['last_cleanup']??0)>time()-86400)return;
- radio_accounts_edit(static function(array &$data){$data['last_cleanup']=time();foreach($data['users'] as &$u)sn_home_prune($u);unset($u);});
+ radio_accounts_edit(static function(array &$data){$data['last_cleanup']=time();foreach($data['users'] as &$u){sn_home_prune($u);sn_pt_prune($u);}unset($u);});
  $age=time()-86400*sn_days($d,'cache',7);
  foreach(['podcasts','mrr-v094','es'] as $folder){
   $dir=sys_get_temp_dir().'/radioapp-'.$folder.'-'.substr(hash('sha256',__DIR__),0,20);

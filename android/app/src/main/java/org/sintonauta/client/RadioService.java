@@ -18,7 +18,7 @@ import java.util.Objects;
 public final class RadioService extends Service {
     static final String STOP=BuildConfig.APPLICATION_ID+".STOP", CHANNEL="radio_directo";
     static final int NOTICE=23;
-    interface Observer { void state(String id,String phase); }
+    interface Observer { void state(String id,String phase); void listening(String id,long ms,boolean end); }
     private static WeakReference<Observer> observer=new WeakReference<>(null);
     private static RadioService active;
     private static String wanted;
@@ -53,11 +53,16 @@ public final class RadioService extends Service {
     }
     static void refresh(String id) {
         if(!id.equals(wanted))send(id,"stopped");
-        else if(active!=null && id.equals(active.id))send(id,active.phase);
+        else if(active!=null && id.equals(active.id)){active.meter(active.player!=null&&active.player.isPlaying(),false);send(id,active.phase);}
     }
 
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final LivePlan plan=new LivePlan();
+    private ListeningClock listening=new ListeningClock();
+    private void meter(boolean running,boolean end){
+        long total=listening.sample(SystemClock.elapsedRealtime(),running);
+        Observer o=observer.get();if(o!=null&&id!=null)o.listening(id,total,end);
+    }
     private ConnectivityManager manager;
     private Network lastNet;
     private boolean validated, observing, published, started;
@@ -103,7 +108,9 @@ public final class RadioService extends Service {
             if(!plan.active())stopSelfResult(startId);
             return START_NOT_STICKY;
         }
+        if(id!=null)meter(false,true);
         releasePlayer(); ui.removeCallbacks(clock);
+        listening=new ListeningClock();
         active=this;
         id=incoming; title=intent.getStringExtra("name");
         urls=intent.getStringArrayExtra("urls"); hls=intent.getBooleanArrayExtra("hls");
@@ -161,6 +168,7 @@ public final class RadioService extends Service {
         boolean changed=!Objects.equals(net,lastNet) || (plan.waiting() && !validated && valid);
         lastNet=net;validated=valid;
         boolean running=player!=null && player.isPlaying();
+        meter(running,false);
         boolean focus=player!=null && player.getPlaybackSuppressionReason()==Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS;
         LivePlan.Step s=plan.tick(SystemClock.elapsedRealtime(),online,changed,running,
                 player==null?0:player.getCurrentPosition(),focus);
@@ -196,7 +204,7 @@ public final class RadioService extends Service {
                     if(state==Player.STATE_ENDED)ui.post(()->failed(ex));
                     else if(state==Player.STATE_BUFFERING && ex==player && "playing".equals(phase))update("reopening");
                 }
-                @Override public void onIsPlayingChanged(boolean value){ if(value && ex==player)update("playing"); }
+                @Override public void onIsPlayingChanged(boolean value){ if(ex==player){meter(value,false);if(value)update("playing");} }
                 @Override public void onPlayWhenReadyChanged(boolean value,int reason){
                     if(!value)ui.post(()->{ if(ex==player && !ex.getPlayWhenReady())finishRadio("stopped"); });
                 }
@@ -208,6 +216,7 @@ public final class RadioService extends Service {
         }catch(RuntimeException error){failed(player);}
     }
     private void releasePlayer(){
+        meter(false,false);
         ExoPlayer ex=player;player=null;
         if(ex!=null)ex.release();
     }
@@ -224,12 +233,12 @@ public final class RadioService extends Service {
     }
     private void finishRadio(String end){
         String old=id;
-        clean();id=null;
+        meter(false,true);clean();id=null;
         send(old,end);
         stopSelf();
     }
     @Override public void onTaskRemoved(Intent i){finishRadio("stopped");}
     @Override public void onDestroy(){
-        String old=id;clean();media.release();send(old,"stopped");super.onDestroy();
+        String old=id;meter(false,true);clean();media.release();send(old,"stopped");super.onDestroy();
     }
 }

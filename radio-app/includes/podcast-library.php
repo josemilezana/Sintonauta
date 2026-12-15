@@ -153,7 +153,7 @@ function radio_playlists(array $fields): array
     $op = $fields['operation'] ?? 'read';
     $listId = $fields['list'] ?? '';
     if (!is_string($listId)) throw new RadioAccountError('Lista inválida.',400);
-    $adding=in_array($op,['add','create_add'],true);
+    $adding=in_array($op,['add','create_add','queue_add'],true);
     $showId=$fields['show'] ?? '';
     $episodeId=$fields['episode'] ?? '';
     $item=$adding ? radio_library_item($user,$fields) : null;
@@ -163,6 +163,15 @@ function radio_playlists(array $fields): array
             if (!$item) throw new RadioAccountError('El episodio ya no está en tus podcasts ni en tus listas.',404);
         }
         $lists = &$state['lists'];
+        if(in_array($op,['queue_read','queue_add'],true)){
+            $queueId=null;
+            foreach($lists as $k=>$l)if(!empty($l['queue'])){$queueId=$k;break;}
+            if($queueId===null){
+                $queueId=bin2hex(random_bytes(12));
+                $lists[$queueId]=['id'=>$queueId,'name'=>'Escuchar después','ordered'=>true,'queue'=>true,'episodes'=>[]];
+            }
+            $listId=$queueId;$op=$op==='queue_add'?'add':'read';
+        }
         foreach ($lists as &$oldList) {
             if (isset($oldList['ordered'])) continue;
             // Until 0.6.1 the player sorted saved tracks by publication date.
@@ -186,7 +195,16 @@ function radio_playlists(array $fields): array
                 $lists[$listId]=['id'=>$listId,'name'=>$name,'ordered'=>true,'episodes'=>$item ? [$item['id']=>$item] : []];
                 break;
             case 'delete': unset($lists[$listId]); break;
+            case 'clear_queue':
+                if(empty($lists[$listId]['queue']))throw new RadioAccountError('No es una cola de escucha.',400);
+                $lists[$listId]['episodes']=[];break;
             case 'add':
+                if(!empty($lists[$listId]['queue'])){
+                    if(empty($item['url'])||!empty($item['restricted'])||sn_banned($item['show']??[],$item)||rp_ivoox_blocked($item['show']??[])||(rp_ivoox_host($item['url'])&&($GLOBALS['rpChoice']??'')!=='allow'))
+                        throw new RadioAccountError('Este episodio no está disponible con tus permisos.',403);
+                    if(!isset($lists[$listId]['episodes'][$item['id']])&&count($lists[$listId]['episodes'])>=500)
+                        throw new RadioAccountError('La cola admite hasta 500 episodios. Quita alguno.',409);
+                }
                 $lists[$listId]['episodes'][$item['id']]=$item;
                 break;
             case 'move':

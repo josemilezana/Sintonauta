@@ -1,6 +1,6 @@
-# Sintonauta for Android · 1.0.1
+# Sintonauta for Android · 1.0.2 (development source)
 
-This optional client opens your Sintonauta site in a dedicated window without an address bar. It requires Android 7 or later, an up-to-date Android System WebView and a site at the root of an HTTPS domain you control on the default port. The web release is 1.0.4. Android uses its own version numbers. For a browser installation, follow the [web app guide](../docs/INSTALLATION.md#install-the-web-app).
+This optional client opens your Sintonauta site in a dedicated window without an address bar. It requires Android 7 or later, an up-to-date Android System WebView and a site at the root of an HTTPS domain you control on the default port. The stable web release is 1.1.0; this development source targets 1.2.0-dev5. Android uses its own version numbers. For a browser installation, follow the [web app guide](../docs/INSTALLATION.md#install-the-web-app).
 
 ## Build for your domain
 
@@ -45,10 +45,15 @@ The Android label under an episode title confirms native playback. Check the cod
 ```sh
 mkdir -p build/check
 src=app/src/main/java/org/sintonauta/client
-javac -d build/check "$src/LivePlan.java" "$src/EpisodePlan.java" "$src/EpisodeFocus.java" tests/*Test.java
+javac -d build/check "$src/LivePlan.java" "$src/EpisodePlan.java" "$src/EpisodeFocus.java" "$src/ListeningClock.java" tests/*Test.java
 java -cp build/check org.sintonauta.client.EpisodePlanTest
 java -cp build/check org.sintonauta.client.EpisodeFocusTest
 java -cp build/check org.sintonauta.client.LivePlanTest
+java -cp build/check org.sintonauta.client.ListeningClockTest
 ```
 
 Complete the [phone checks](../docs/TESTING.md#android-playback). See [LICENSE](LICENSE), [Apache-2.0.txt](Apache-2.0.txt) and the [dependency tree](DEPENDENCIES.txt).
+
+## Experimental background listening statistics
+
+The native clock counts Media3 isPlaying intervals using elapsedRealtime and reports cumulative totals to the trusted web view. The web client records them only with listening history enabled. No native network calls or persistent analytics data are added. Pending totals can be lost when navigating or closing the process. This development version has not yet been built, signed and validated on a real phone; keep the existing signed 1.0.1 APK for production.

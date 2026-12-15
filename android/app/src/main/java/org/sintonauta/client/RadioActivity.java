@@ -32,6 +32,24 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
     private WebView web;
     private boolean failed, resumed, bridge, navigating;
     private String job;
+    private final java.util.LinkedHashMap<String,Long> listeningTotals=new java.util.LinkedHashMap<>();
+    private final java.util.HashSet<String> listeningEnded=new java.util.HashSet<>();
+    private void emitListening(String id,long ms,boolean end){
+        if(web==null||!isSitePage())return;
+        web.evaluateJavascript("document.dispatchEvent(new CustomEvent('sn-native-meter',{detail:{job:"+JSONObject.quote(id)+",ms:"+ms+",final:"+end+"}}))",null);
+    }
+    @Override public void listening(String id,long ms,boolean end){
+        if(id==null||!id.matches("(?:ep|live)-[a-z0-9-]{1,68}")||ms<0)return;
+        long previous=listeningTotals.getOrDefault(id,0L);
+        if(ms<previous)return;
+        listeningTotals.put(id,ms);if(end)listeningEnded.add(id);
+        while(listeningTotals.size()>64){String first=listeningTotals.keySet().iterator().next();listeningTotals.remove(first);listeningEnded.remove(first);}
+        // WebView may suspend JavaScript while hidden. Retain the latest cumulative value.
+        if(resumed||end)emitListening(id,ms,listeningEnded.contains(id));
+    }
+    private void replayListening(){
+        for(java.util.Map.Entry<String,Long> e:listeningTotals.entrySet())emitListening(e.getKey(),e.getValue(),listeningEnded.contains(e.getKey()));
+    }
     private int generation;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final Runnable timeout=()->{ if(navigating)error("La radio tarda en responder. Comprueba tu conexión."); };
@@ -280,7 +298,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
             }
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
                 if(view!=web)return;
-                stopPodcast();stopMyRadio();
+                stopPodcast();stopMyRadio();listeningTotals.clear();listeningEnded.clear();
                 if(!internal(Uri.parse(url))){view.stopLoading();error("Destino no disponible.");return;}
                 begin();
             }
@@ -355,6 +373,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
         if(web!=null)web.onResume();
         if(job!=null)RadioService.refresh(job);
         if(podcast!=null)PodcastService.refresh(podcast);
+        replayListening();
         if(pausedWhileAway!=null){
             String label="E1".equals(pausedWhileAway)?"Error de reproducción":"Podcast en pausa";
             Toast.makeText(this,label+" · "+pausedWhileAway,Toast.LENGTH_LONG).show();

@@ -135,3 +135,7 @@ The app does not schedule purges. If your retention policy allows it, the tool c
 ### Erasure requests
 
 Receive requests privately and verify identity proportionately. Review the account, permissions, identifiers, preferences, stations, library, presence, invitations, recovery, mail, logs and related backups. Check device storage separately. Deactivating an account retains its data. Protect other listeners, shared catalogs and the sole administrator. Record the outcome and avoid restoring erased records from backups. This release offers contact and invitation review. Account erasure requires operator action.
+
+## Development preview 1.2.0-dev5
+
+For the development checkout, audit and build a matching ZIP with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.2.0-dev5-source.zip"`. The 1.1.0 archive is not the matching source for a modified service. Preserve the existing catalog and private configuration. Android 1.0.2 source is experimental; do not replace the validated APK without testing and verifying its original signing identity.

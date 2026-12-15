@@ -18,8 +18,8 @@ android {
         buildConfigField 'String', 'SITE_HOST', '"'+(siteHost ?: 'example.invalid')+'"'
         minSdk 24
         targetSdk 36
-        versionCode 5
-        versionName '1.0.1'
+        versionCode 6
+        versionName '1.0.2'
     }
     flavorDimensions += 'edition'
     productFlavors {
@@ -28,7 +28,7 @@ android {
             dimension 'edition'
             applicationIdSuffix '.prueba4'
             versionNameSuffix '-prueba'
-            resValue 'string', 'app_name', 'Sintonauta Test 1.0.1'
+            resValue 'string', 'app_name', 'Sintonauta Test 1.0.2'
         }
     }
     buildTypes {

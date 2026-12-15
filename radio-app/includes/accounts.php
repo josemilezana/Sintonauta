@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/runtime.php';
 require_once __DIR__.'/home.php';
+require_once __DIR__.'/podcast-tools.php';
 if (!defined('RADIO_ACCOUNTS_FILE')) $config = radio_bootstrap();
 define('RADIO_DEFAULT_PODCASTS',array_values(array_intersect(['pedal-vintage','milenio-3','mrr-radio'],array_keys(json_decode(file_get_contents(__DIR__.'/podcast-fijos.json'),true)?:[]))));
 const RADIO_NAV_SECTIONS = ['home','radio','podcasts','tv','account'];
@@ -487,7 +488,7 @@ function radio_save_listening_point(mixed $payload,array $fields=[]): array
         || !preg_match('/^[a-f0-9]{64}$/D', $mark['episode']) || !is_string($mark['title'] ?? null)
         || !is_int($mark['position'] ?? null) || $mark['position'] < 0
         || !is_int($mark['page'] ?? null) || $mark['page'] < 1 || $mark['page'] > 5000
-        || !is_bool($mark['finished'] ?? null) || !is_int($mark['updated'] ?? null) || $mark['updated'] <= 0
+        || !is_bool($mark['finished'] ?? null) || (isset($mark['preview'])&&!is_bool($mark['preview'])) || !is_int($mark['updated'] ?? null) || $mark['updated'] <= 0
         || $mark['updated'] > (int)(microtime(true) * 1000) + 60000) {
         throw new RadioAccountError('Punto de escucha inválido.', 400);
     }
@@ -507,18 +508,19 @@ function radio_save_listening_point(mixed $payload,array $fields=[]): array
     return radio_edit_listener(static function(array &$user) use ($mark,$listId,$fromList,$fromSaved): array {
         if($mark['updated']<=($user['history_cleared']??0))return ['updated'=>$user['history_cleared']];
         $saved = $user['listening_point'] ?? null;
-        if ($mark['updated'] <= ($saved['updated'] ?? 0)) return ['updated'=>$saved['updated']];
         if (!$fromSaved && !$fromList && !in_array($mark['show'], $user['podcasts'] ?? RADIO_DEFAULT_PODCASTS, true)) {
             throw new RadioAccountError('El podcast ya no está en tu colección.', 404);
         }
+        $ptState=sn_pt_record($user,$mark);
+        if ($mark['updated'] <= ($saved['updated'] ?? 0)) return ['updated'=>$saved['updated'],'episode_state'=>$ptState];
         $user['listening_point'] = [
             'show'=>$mark['show'], 'list'=>$fromList ? $listId : null,
             'showName'=>radio_text(is_string($mark['showName'] ?? null) ? $mark['showName'] : '',160),
             'episode'=>$mark['episode'], 'title'=>radio_text($mark['title'], 360),
             'page'=>$mark['page'], 'publishedAt'=>is_int($mark['publishedAt'] ?? null) ? $mark['publishedAt'] : null,
-            'position'=>$mark['position'], 'duration'=>is_int($mark['duration']??null)&&$mark['duration']>0&&$mark['duration']<=31536000?$mark['duration']:null, 'updated'=>$mark['updated'], 'finished'=>$mark['finished']
+            'position'=>$mark['position'], 'duration'=>is_int($mark['duration']??null)&&$mark['duration']>0&&$mark['duration']<=31536000?$mark['duration']:null, 'updated'=>$mark['updated'], 'finished'=>$mark['finished'], 'preview'=>($mark['preview']??false)===true
         ];
-        return ['updated'=>$mark['updated']];
+        return ['updated'=>$mark['updated'],'episode_state'=>$ptState];
     });
 }
 
@@ -540,6 +542,7 @@ function radio_account_action(string $action, array $fields, ?array $config): ar
         case 'site_privacy': sn_fail('Usa el panel de información legal.',410);
         case 'navigation': return radio_save_navigation($fields);
         case 'home': return sn_home_action($fields);
+        case 'podcast_tools': return sn_pt_action($fields);
         case 'playlists':
         case 'favorites':
         case 'download_reference':

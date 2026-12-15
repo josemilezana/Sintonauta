@@ -23,7 +23,7 @@ async function request(action,fields) {
 let lists=[], selected=null, candidate=null, busy=false, generation=0;
 let view='lists', ordering=false;
 function listFeed(list) {
-    return {show:{id:'list-'+list.id,name:list.name},playlist:true,listId:list.id,episodes:list.episodes.slice(),firstPage:1,hasOlder:false};
+    return {show:{id:'list-'+list.id,name:list.name},playlist:true,listenQueue:!!list.queue,listId:list.id,episodes:list.episodes.slice(),firstPage:1,hasOlder:false};
 }
 function collectionFeed(kind) {
     const name=kind==='favorites'?'Mis favoritos':'Mis descargas';
@@ -49,6 +49,13 @@ function episodeCards(source,list=null) {
         row.dataset.track=ep.id;
         const edit=elem('div','','track-tools');
         if(list && ordering){
+            if(list.queue){
+                row.draggable=true;row.classList.add('sn-queue-drag');
+                row.addEventListener('dragstart',e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ep.id);});
+                row.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';row.classList.add('sn-queue-dragover');});
+                row.addEventListener('dragleave',()=>row.classList.remove('sn-queue-dragover'));
+                row.addEventListener('drop',e=>{e.preventDefault();row.classList.remove('sn-queue-dragover');const id=e.dataTransfer.getData('text/plain');if(id===ep.id||!eps.some(t=>t.id===id))return;const bounds=row.getBoundingClientRect();run(()=>change({operation:'move',list:list.id,episode:id,anchor:ep.id,side:e.clientY<bounds.top+bounds.height/2?'before':'after'}));});
+            }
             for(const delta of [-1,1]){
                 const earlier=delta===-1;
                 const move=button(earlier?'↑':'↓',()=>run(async()=>{
@@ -98,6 +105,7 @@ function draw() {
     const special=view!=='lists';
     $('playlist-title').textContent=special?(view==='favorites'?'Mis favoritos':'Mis descargas'):(candidate?'Añadir a lista':'Mis listas');
     const list=lists.find(l=>l.id===selected);
+    if(list?.queue&&!candidate)$('playlist-title').textContent='Escuchar después';
     $('list-create').hidden=special || !!list;
     if(special){
         const source=collectionFeed(view);
@@ -115,9 +123,15 @@ function draw() {
         return;
     }
     if (candidate || !list) {
-        if (candidate) content.append(elem('p',candidate.episode.displayTitle || candidate.episode.title,'list-candidate'));
-        if (!lists.length) content.append(elem('p','Crea tu primera lista para reunir episodios de distintos podcasts.'));
-        for (const l of lists) {
+        if (candidate){
+            content.append(elem('p',candidate.episode.displayTitle || candidate.episode.title,'list-candidate'));
+            const q=lists.find(l=>l.queue),row=elem('div','','playlist-row'),name=elem('div');
+            name.append(elem('strong','Escuchar después'),elem('small',q?summarise(q.episodes.length):'Cola unificada'));
+            const already=q?.episodes.some(e=>e.id===candidate.episode.id);
+            const add=button(already?'Añadido':'Añadir a cola',()=>run(async()=>{await addQueue(candidate.podcast,candidate.episode);draw();feedback.textContent='Episodio añadido a Escuchar después.';}));add.disabled=!!already;row.append(name,add);content.append(row);
+        }
+        if (!lists.some(l=>!l.queue)) content.append(elem('p','Crea tu primera lista para reunir episodios de distintos podcasts.'));
+        for (const l of lists.filter(l=>!l.queue)) {
             const row=elem('div','','playlist-row'), label=elem('div');
             label.append(elem('strong',l.name),elem('small',summarise(l.episodes.length)));
             const added=candidate && l.episodes.some(e=>e.id===candidate.episode.id);
@@ -131,23 +145,24 @@ function draw() {
     }
     const source=activeList(list);
     const head=elem('div','','playlist-actions');
-    const play=button('Reproducir lista',()=>{
+    const play=button(list.queue?'Reproducir cola':'Reproducir lista',()=>{
         if (busy) return;
         window.RadioPlayer.playList(activeList(list)); dialog.close();
     });
-    play.disabled=!source.episodes.length;
+    play.disabled=list.queue?!source.episodes.some(e=>e.url&&!e.restricted&&!RPPrivacy.blocked(e.show||source.show,e)&&!SN.banned(e.show||source.show,e)):!source.episodes.length;
     head.append(button('← Mis listas',()=>{selected=null;feedback.textContent='';draw()}),play);
     if(source.episodes.length>1){
         const order=button(ordering?'Listo':'Ordenar',()=>{ordering=!ordering;draw();content.querySelector('.track-order')?.focus();});
         order.classList.add('track-order');order.setAttribute('aria-pressed',String(ordering));head.append(order);
     }
     content.append(elem('h3',list.name),head);
+    if(list.queue)content.append(elem('p','Se reproduce en orden, de arriba abajo. Ordena arrastrando o con las flechas. Los episodios permanecen hasta que los quites.','sn-pt-note'));
     if (!source.episodes.length) content.append(elem('p','Pulsa el botón + de un episodio para añadirlo a esta lista.'));
     episodeCards(source,list);
-    content.append(button('Eliminar lista',()=>{
-        if (confirm('¿Eliminar la lista «'+list.name+'»?')) run(async()=>{
-            await change({operation:'delete',list:list.id});
-            selected=null; feedback.textContent='Lista eliminada.'; draw();
+    content.append(button(list.queue?'Vaciar cola':'Eliminar lista',()=>{
+        if(confirm(list.queue?'¿Vaciar Escuchar después?':'¿Eliminar la lista «'+list.name+'»?'))run(async()=>{
+            await change({operation:list.queue?'clear_queue':'delete',list:list.id});
+            if(!list.queue)selected=null;feedback.textContent=list.queue?'Cola vacía.':'Lista eliminada.';draw();
         });
     }));
 }
@@ -179,7 +194,7 @@ async function run(fn) {
     finally {busy=false; dialog.removeAttribute('aria-busy'); $('list-create').querySelector('button').disabled=false;}
 }
 async function open(item=null,section='lists') {
-    view=section;ordering=false;candidate=item;selected=null; feedback.textContent='Cargando listas…'; content.replaceChildren();
+    view=section==='queue'?'lists':section;ordering=false;candidate=item;selected=null; feedback.textContent='Cargando listas…'; content.replaceChildren();
     $('list-name').value=''; $('playlist-title').textContent=item?'Añadir a lista':'Mis listas';
     if(!dialog.open) dialog.showModal();
     $('playlist-title').textContent=view==='favorites'?'Mis favoritos':view==='downloads'?'Mis descargas':item?'Añadir a lista':'Mis listas';
@@ -190,9 +205,9 @@ async function open(item=null,section='lists') {
     try {
         if(view==='favorites') await RadioEpisodeActions.fetchFavorites();
         else if(view==='downloads') await RadioDownloads.ready;
-        const data=section==='lists' ? await request('playlists',{operation:'read'}) : null;
+        const data=['lists','queue'].includes(section) ? await request('playlists',{operation:section==='queue'?'queue_read':'read'}) : null;
         if (version!==generation || !dialog.open) return;
-        if(data) adopt(data); feedback.textContent=''; draw();
+        if(data){adopt(data);if(section==='queue')selected=data.list;} feedback.textContent=''; draw();
     } catch (ex) {if (version===generation) feedback.textContent=ex.message;}
     finally {if (version===generation) $('list-create').querySelector('button').disabled=false;}
 }
@@ -207,6 +222,8 @@ $('list-create').addEventListener('submit',event=>{
     });
 });
 $('lists-open').onclick=()=>open();
+$('sn-queue-open').onclick=()=>open(null,'queue');
+async function addQueue(podcast,episode){const result=await request('playlists',{operation:'queue_add',show:podcast.id,episode:episode.id,page:episode.page||1,...RadioDownloads.fields(episode.id)});adopt(result);return result;}
 $('favorites-open').onclick=()=>open(null,'favorites');
 $('downloads-open').onclick=()=>open(null,'downloads');
 for(const [event,kind] of [['radio-favorites-change','favorites'],['radio-download-change','downloads']]){
@@ -290,5 +307,5 @@ async function resume(mark) {
     const feed=listFeed(list), episode=feed.episodes.find(e=>e.id===mark.episode && e.show.id===mark.show);
     return episode ? {feed,episode} : null;
 }
-window.RadioPodcastLibrary={request,add:(podcast,episode)=>open({podcast,episode}),visit,subscriptions,opened,paintBadge,resume};
+window.RadioPodcastLibrary={request,add:(podcast,episode)=>open({podcast,episode}),addQueue,visit,subscriptions,opened,paintBadge,resume};
 })();

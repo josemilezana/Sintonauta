@@ -66,3 +66,7 @@ The vector source is `radio-app/assets/icon.svg`. Regenerate installation images
 inkscape radio-app/assets/icon.svg --export-width=192 --export-filename=radio-app/assets/icon-192.png
 inkscape radio-app/assets/icon.svg --export-width=512 --export-filename=radio-app/assets/icon-512.png
 ```
+
+## 1.2.0 development upgrade
+
+Preserve the account and per-account podcast collection files. Folders, states, progress and the Listen later queue are additive account data; no catalog rebuild is required. Verify privacy export and history erasure, existing playlists, queue order, episode states, Home suggestions and rollback without restoring old user data. Keep Android 1.0.1 until the new build is validated.
