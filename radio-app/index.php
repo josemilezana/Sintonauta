@@ -131,16 +131,17 @@ $section = 'home'; // Inicio siempre es la entrada predeterminada.
 <script src="assets/instalar.js?v=1.0.4" defer></script>
 <?php endif; ?><script src="assets/atras.js?v=1.0.4" defer></script><link rel="stylesheet" href="assets/acceso.css?v=1.0.4"><link rel="stylesheet" href="assets/derechos.css?v=1.0.4">
 <script id="sn-policy" type="application/json"><?=json_encode($access?sn_public_policy()+['external'=>$user['external_art']['enabled']??true,'cleared'=>$user['history_cleared']??0]:null,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?></script>
-<script defer src="assets/politica.js?v=1.0.4"></script><script defer src="assets/derechos.js?v=1.0.4"></script><link rel="stylesheet" href="assets/home-login.css?v=1.1.0-dev3"><script src="assets/home-login.js?v=1.1.0-dev3" defer></script></head>
+<script defer src="assets/politica.js?v=1.0.4"></script><script defer src="assets/derechos.js?v=1.0.4"></script><link rel="stylesheet" href="assets/home-login.css?v=1.2.0-dev6"><script src="assets/home-login.js?v=1.2.0-dev6" defer></script></head>
 <body<?=$guest?' class="guest"':''?>><?php if($showGate): ?>
-<header<?= $page === 'login' ? ' class="login-header"' : '' ?>><a class="brand" href="./"><img src="assets/icon.svg?v=1.0.4" alt="" width="31" height="31" class="rp-mark"> Sintonauta <small class="brand-version">v1.2.0-dev5</small></a>
+<header<?= $page === 'login' ? ' class="login-header"' : '' ?>><a class="brand" href="./"><img src="assets/icon.svg?v=1.0.4" alt="" width="31" height="31" class="rp-mark"> Sintonauta <small class="brand-version">v1.2.0-dev6</small></a>
 <?php if ($page === 'login'): ?>
 <a class="github-link sn-github" href="https://github.com/josemilezana/Sintonauta" target="_blank" rel="noopener noreferrer" title="GitHub · Código fuente" aria-label="Ver Sintonauta en GitHub"><img src="assets/vendor/mark-github-24.svg" width="24" height="24" alt=""></a>
 <?php endif; ?>
 </header>
-<?php require __DIR__.'/includes/gate.php'; require __DIR__.'/includes/creditos.php'; if (!$access): ?><script src="assets/downloads.js?v=1.0.4" defer></script><?php endif; ?>
+<?php require __DIR__.'/includes/android-update-panel.php'; require __DIR__.'/includes/gate.php'; require __DIR__.'/includes/creditos.php'; if (!$access): ?><script src="assets/downloads.js?v=1.0.4" defer></script><?php endif; ?>
 <?php else: ?>
 <main class="dial-main">
+<?php require __DIR__.'/includes/android-update-panel.php'; ?>
 <?php if(($user['terms']['version']??'')!==SN_TERMS): ?><button type="button" class="sn-link sn-update" id="sn-update">Nuevas condiciones · Revisar en Mi cuenta →</button><?php endif; ?>
 <?php require __DIR__.'/includes/home-panel.php'; ?>
 <section id="radio-panel" aria-label="Radio"<?=$section==='radio' ? '' : ' hidden'?>>

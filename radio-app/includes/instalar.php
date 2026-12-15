@@ -7,7 +7,7 @@
         </a>
         <button type="button" class="install-choice sn-apk-choice" id="sn-login-apk" <?=$snApkAvailable?'':'disabled'?>>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-            <span class="install-copy"><strong>Descargar APK</strong><small><?=$snApkAvailable?'Android · inicia sesión para descargar':'Android · no disponible en esta instalación'?></small></span>
+            <span class="install-copy"><strong>Descargar APK</strong><small><?=$snApkAvailable?'Android '.$snApkInfo['version'].' · inicia sesión para descargar':'Android · no disponible en esta instalación'?></small></span>
         </button>
     </div>
     <p id="sn-apk-feedback" role="status" aria-live="polite"></p>

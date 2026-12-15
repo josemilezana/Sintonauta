@@ -23,8 +23,41 @@ import java.net.URI;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class RadioActivity extends ComponentActivity implements RadioService.Observer, PodcastService.Observer {
-    static final String ORIGIN="https://"+BuildConfig.SITE_HOST;
-    private static final String HOME=ORIGIN+"/";
+    private static final boolean TEST = "prueba".equals(BuildConfig.FLAVOR);
+    private String origin="https://"+BuildConfig.SITE_HOST;
+    private String basePath="/";
+    private boolean configured=!TEST;
+    private String home(){return origin+basePath;}
+    // Only the isolated test edition allows a user-selected trusted HTTPS site.
+    private boolean configureTest(String value){
+        try {
+            URI u=URI.create(value.trim());
+            String host=u.getHost(), path=u.getRawPath();
+            if(!"https".equals(u.getScheme()) || host==null ||
+               !host.matches("[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?") ||
+               !host.contains(".") || host.contains("..") || u.getPort()!=-1 ||
+               u.getUserInfo()!=null || u.getRawQuery()!=null || u.getRawFragment()!=null) return false;
+            if(path==null||path.isEmpty())path="/";
+            if(!path.endsWith("/"))path+="/";
+            if(!path.matches("/(?:[A-Za-z0-9_-]+/)*"))return false;
+            origin="https://"+host; basePath=path; configured=true;
+            return true;
+        }catch(IllegalArgumentException ex){return false;}
+    }
+    private void chooseTestSite(){
+        EditText field=new EditText(this);
+        field.setSingleLine(true);field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        field.setHint("https://servidor.example/radio-app/");
+        new android.app.AlertDialog.Builder(this).setTitle("Sintonauta · Pruebas")
+            .setMessage("Introduce la URL HTTPS de tu instalación de confianza. No utilices servidores desconocidos. Esta edición tiene datos separados de la APK oficial.")
+            .setView(field).setPositiveButton("Conectar",(d,w)->{
+                if(!configureTest(field.getText().toString())){
+                    showMessage("Dirección no válida. Usa HTTPS, sin puerto ni parámetros.",true);return;
+                }
+                getPreferences(MODE_PRIVATE).edit().putString("test_site",home()).apply();
+                open();
+            }).setNegativeButton("Cancelar",(d,w)->showMessage("Configura el servidor de pruebas para continuar.",true)).show();
+    }
     private FrameLayout frame;
     private LinearLayout cover;
     private TextView message;
@@ -53,14 +86,14 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
     private int generation;
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final Runnable timeout=()->{ if(navigating)error("La radio tarda en responder. Comprueba tu conexión."); };
-    private static boolean site(Uri u){
-        return u!=null && "https".equals(u.getScheme()) && BuildConfig.SITE_HOST.equals(u.getEncodedAuthority());
+    private boolean site(Uri u){
+        return configured && u!=null && origin.equals(u.getScheme()+"://"+u.getEncodedAuthority());
     }
-    private static boolean internal(Uri u){
+    private boolean internal(Uri u){
         if(!site(u))return false;
         String p=u.getEncodedPath();
-        return "/".equals(p)||"/index.php".equals(p)||"/descargas.html".equals(p)
-                ||"/avisos.html".equals(p)||"/instalar.php".equals(p);
+        return basePath.equals(p)||(basePath+"index.php").equals(p)||(basePath+"descargas.html").equals(p)
+                ||(basePath+"avisos.html").equals(p)||(basePath+"instalar.php").equals(p);
     }
     private String read(String name) throws IOException {
         try(InputStream in=getAssets().open(name);ByteArrayOutputStream data=new ByteArrayOutputStream()){
@@ -98,7 +131,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
     }
     @Override public void episode(String id,String event,EpisodePlan p){
         if(!id.equals(podcast))return;
-        if(!resumed && getPackageName().endsWith(".prueba4")){
+        if(!resumed && TEST){
             if(p.playing)pausedWhileAway=null;
             else if(p.paused && !p.reason.isEmpty())pausedWhileAway=p.reason;
             else if("error".equals(event))pausedWhileAway="E1";
@@ -244,9 +277,10 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
         ui.removeCallbacks(timeout);ui.postDelayed(timeout,25000);
     }
     private void open(){
+        if(!configured){chooseTestSite();return;}
         if(web==null)createBrowser();
         if(web==null || !bridge)return;
-        begin();web.loadUrl(HOME);
+        begin();web.loadUrl(home());
     }
     private void external(Uri uri){
         if(uri==null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost()==null)return;
@@ -271,12 +305,18 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
         settings.setSupportMultipleWindows(false);
         CookieManager.getInstance().setAcceptThirdPartyCookies(browser,false);
         try {
-            WebViewCompat.addWebMessageListener(browser,"SintonautaPort",Collections.singleton(ORIGIN),
+            WebViewCompat.addWebMessageListener(browser,"SintonautaPort",Collections.singleton(origin),
                 (view,msg,origin,main,reply)->{
                     if(view==web && main && site(origin) && msg.getType()==androidx.webkit.WebMessageCompat.TYPE_STRING)
                         command(msg.getData());
                 });
-            WebViewCompat.addDocumentStartJavaScript(browser,read("native.js")+"\n"+read("atras.js")+"\n"+read("podcast.js"),Collections.singleton(ORIGIN));
+            JSONArray paths=new JSONArray();
+            for(String suffix:new String[]{"","index.php","descargas.html","avisos.html","instalar.php"})paths.put(basePath+suffix);
+            String client="{version:"+JSONObject.quote(BuildConfig.VERSION_NAME)+",code:"+BuildConfig.VERSION_CODE+",test:"+TEST+"}";
+            String script="(()=>{if(window!==window.top||location.origin!=="+JSONObject.quote(origin)+
+                "||!"+paths.toString()+".includes(location.pathname))return;Object.defineProperty(window,'SnAndroidClient',{value:Object.freeze("+client+")});\n"+
+                read("native.js")+"\n"+read("atras.js")+"\n"+read("podcast.js")+"\n})();";
+            WebViewCompat.addDocumentStartJavaScript(browser,script,Collections.singleton(origin));
             bridge=true;
         }catch(IOException|RuntimeException ex){
             web=null;browser.destroy();error("No se pudo iniciar el reproductor. Actualiza Android System WebView.");return;
@@ -336,7 +376,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
         Runnable fallback=()->{
             if(!handled.compareAndSet(false,true) || generation!=g || web==null || !resumed)return;
             Uri u=Uri.parse(web.getUrl());
-            if(u.getQuery()!=null || !("/".equals(u.getPath()) || "/index.php".equals(u.getPath())))open();
+            if(u.getQuery()!=null || !(basePath.equals(u.getEncodedPath()) || (basePath+"index.php").equals(u.getEncodedPath())))open();
             else moveTaskToBack(true);
         };
         ui.postDelayed(fallback,1300);
@@ -366,6 +406,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
             @Override public void handleOnBackPressed(){ back(); }
         });
         RadioService.listen(this);PodcastService.listen(this);
+        if(TEST)configureTest(getPreferences(MODE_PRIVATE).getString("test_site",""));
         open();
     }
     @Override protected void onResume(){
@@ -374,6 +415,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
         if(job!=null)RadioService.refresh(job);
         if(podcast!=null)PodcastService.refresh(podcast);
         replayListening();
+        if(isSitePage())web.evaluateJavascript("document.dispatchEvent(new Event('sn-android-enter'))",null);
         if(pausedWhileAway!=null){
             String label="E1".equals(pausedWhileAway)?"Error de reproducción":"Podcast en pausa";
             Toast.makeText(this,label+" · "+pausedWhileAway,Toast.LENGTH_LONG).show();

@@ -11,3 +11,5 @@ Home preferences (module order and visibility) are stored with the account. List
 ## Podcast organization and progress (1.2.0 development)
 
 Personal folders, assignments, Listen later entries and manual episode states are stored as requested account features. Automatic per-episode states and progress require the existing listening-history opt-in; automatic records and progress expire after up to 30 days with activity-driven cleanup. Manual states remain until changed or cleared, subject to the 4,000-entry limit. Account export includes these data and clearing listening history removes episode states and progress. Folder assignments and queue entries are account collections, not a listening log. No external analytics provider is added. The experimental Android clock only reports cumulative playback time to the trusted web page and does not persist or send analytics itself.
+
+Android update checks fetch only availability and public version metadata from this installation. The installed version is compared locally; no external analytics or device identifier is sent by this check. APK and corresponding source downloads continue to require authentication.

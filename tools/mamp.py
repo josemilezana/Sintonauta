@@ -12,7 +12,7 @@ import tempfile
 sys.dont_write_bytecode=True
 from auditar import ROOT, allowed, audit, digest
 
-VERSION='1.2.0-dev5'
+VERSION='1.2.0-dev6'
 BASE='0.9.13'
 SOURCE=ROOT/'radio-app'
 PRIVATE=(ROOT/'local/distribucion.txt').is_file()

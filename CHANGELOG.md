@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0-dev6 (validated development preview) · December 15, 2026
+
+- Add Android update notices on entry, version reporting and an isolated configurable HTTPS test client.
+- Compile Android 1.0.2 (version code 6); DEV background playback and listening statistics validated on the maintainer’s phone. Official signing and production deployment remain pending.
+
 ## 1.2.0-dev5 (development preview) · December 15, 2026
 
 - Add folders, episode states and individual progress, Listen later queue, compact navigation and scrolling long player titles.

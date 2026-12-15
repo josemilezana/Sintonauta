@@ -30,7 +30,7 @@
 
 These screenshots show Sintonauta 1.0.4 in a mobile browser with a sample station list, podcast catalog and episodes. Select any screenshot to enlarge it.
 
-## Development preview — 1.2.0-dev5
+## Development preview — 1.2.0-dev6
 
 The `main` branch includes the next version, tested by the maintainer in local MAMP. The last stable download remains 1.1.0; production and Android packages are deployed separately.
 
@@ -38,9 +38,9 @@ The `main` branch includes the next version, tested by the maintainer in local M
 - Compact episode filters, a back-arrow control, scrolling long titles in the mini player, and simplified radio navigation.
 - Improved Home statistics and optional listening history; automatic episode progress follows the existing consent choice. Manual states are independent and can be cleared in account privacy controls. Automatic progress is retained for up to 30 days, subject to activity-driven cleanup.
 - Home podcast suggestions use indexed, paginated queries on the existing local Podcast Index catalog without FTS5 or a global result count. Suggestions exclude subscribed, duplicate and restricted shows and can be expanded or collapsed.
-- Experimental Android 1.0.2 source includes a native listening clock for background statistics. Compilation, signing and real-device validation are pending; no new APK is published. Android 1.0.1 remains the validated binary and may undercount background listening time.
+- Android 1.0.2 adds a native listening clock for background statistics. The isolated DEV build was compiled, signed for testing and validated by the maintainer on a Pixel 7a against local MAMP. The official build is compiled but still needs the original operator certificate and production validation. A version-aware update notice offers authenticated APK downloads only when the installed release metadata and file digests match. No APK is published in this repository.
 
-To package the current development checkout, run `python3 -B tools/auditar.py` and `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.2.0-dev5-source.zip"`. Keep the archive outside the checkout and preserve existing private configuration, accounts and catalog. Use the matching archive when deploying this version.
+To package the current development checkout, run `python3 -B tools/auditar.py` and `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.2.0-dev6-source.zip"`. Keep the archive outside the checkout and preserve existing private configuration, accounts and catalog. Use the matching archive when deploying this version.
 
 ## What's new in 1.1.0
 

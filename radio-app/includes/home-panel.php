@@ -1,10 +1,10 @@
 <section id="home-panel" aria-label="Inicio"<?=$section==='home'?'':' hidden'?>>
   <div class="sn-home-heading">
-    <h1 class="sn-home-brand"><img src="assets/icon.svg?v=1.0.4" width="31" height="31" alt=""><span>Sintonauta</span><small class="sn-home-version">v1.2.0-dev5</small></h1>
+    <h1 class="sn-home-brand"><img src="assets/icon.svg?v=1.0.4" width="31" height="31" alt=""><span>Sintonauta</span><small class="sn-home-version">v1.2.0-dev6</small></h1>
     <div class="sn-home-header-actions"><button type="button" class="sn-home-customize" id="home-customize" title="Personalizar Inicio" aria-label="Personalizar Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg></button><button type="button" class="sn-home-customize sn-home-logout" id="home-logout" title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5.75A1.75 1.75 0 0 0 4 5.75v12.5C4 19.22 4.78 20 5.75 20H10M9 12h11m-4.5-4.5L20 12l-4.5 4.5"/></svg></button></div>
   </div>
   <?php require __DIR__.'/home-install.php'; if($snApkAvailable): ?>
-  <div id="sn-apk-ready" hidden><span>Tu descarga de Android está disponible.</span><a href="android.php" download>Descargar APK</a><button type="button" id="sn-apk-dismiss" aria-label="Cerrar aviso">×</button></div>
+  <div id="sn-apk-ready" hidden><span>Tu descarga de Android v<?=e($snApkInfo['version'])?> está disponible.</span><a href="android.php" download>Descargar APK</a><button type="button" id="sn-apk-dismiss" aria-label="Cerrar aviso">×</button></div>
   <?php endif; ?>
   <div id="home-modules"></div>
   <button type="button" class="sn-home-top" id="home-top" hidden aria-label="Volver arriba" title="Volver arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>

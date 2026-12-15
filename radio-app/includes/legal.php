@@ -7,7 +7,7 @@ $docs=['Aviso legal','Política de privacidad','Cookies y almacenamiento local',
 <div class="sn-bar"><strong id="sn-title">Información legal y privacidad</strong><button class="exit-icon" id="sn-close" type="button" aria-label="Cerrar"><?=$exitIcon?></button></div>
 <div class="sn-reading"><label for="sn-doc">Documento</label>
 <select id="sn-doc"><?php foreach($docs as $i=>$t): ?><option value="<?=$i?>"><?=e($t)?></option><?php endforeach; ?></select>
-<p class="sn-date">Documentación 1.2.0-dev5 · Condiciones de uso 1.0.1 · 14 de diciembre de 2026<?php if(isset($ls['updated'])): ?> · Datos del operador revisados el <?=gmdate('d/m/Y',$ls['updated'])?><?php endif; ?></p>
+<p class="sn-date">Documentación 1.2.0-dev6 · Condiciones de uso 1.0.1 · 14 de diciembre de 2026<?php if(isset($ls['updated'])): ?> · Datos del operador revisados el <?=gmdate('d/m/Y',$ls['updated'])?><?php endif; ?></p>
 <?php if($ls['responsable']&&$pl): ?><p><b><?=e($ls['responsable'])?></b> · <a href="mailto:<?=e($pl)?>"><?=e($pl)?></a></p>
 <?php else: ?><p class="sn-warn">Faltan los datos del responsable de esta instalación. Antes de invitar a otras personas, completa la información legal en Mi cuenta. Si ya tienes invitación, contacta con quien te la envió.</p><?php endif; ?>
 <article><h2>Aviso legal</h2>

@@ -1,6 +1,6 @@
 # Sintonauta for Android · 1.0.2 (development source)
 
-This optional client opens your Sintonauta site in a dedicated window without an address bar. It requires Android 7 or later, an up-to-date Android System WebView and a site at the root of an HTTPS domain you control on the default port. The stable web release is 1.1.0; this development source targets 1.2.0-dev5. Android uses its own version numbers. For a browser installation, follow the [web app guide](../docs/INSTALLATION.md#install-the-web-app).
+This optional client opens your Sintonauta site in a dedicated window without an address bar. It requires Android 7 or later, an up-to-date Android System WebView and a site at the root of an HTTPS domain you control on the default port. The stable web release is 1.1.0; this development source targets 1.2.0-dev6. Android uses its own version numbers. For a browser installation, follow the [web app guide](../docs/INSTALLATION.md#install-the-web-app).
 
 ## Build for your domain
 
@@ -11,7 +11,7 @@ gradle -PsintonautaHost=radio.example.org -PsintonautaId=org.example.miradio \
   :app:assembleOficialRelease :app:assemblePruebaRelease
 ```
 
-The distribution variant keeps your application ID. The test variant adds `.prueba4` for side-by-side testing. Both output unsigned APKs under `app/build/outputs/apk/`. Sign privately. For updates keep the distribution ID and certificate, and increment the version code. Check the package, version, host and signature before distribution.
+The distribution variant keeps your application ID. The test variant adds `.dev102` for side-by-side testing and accepts a trusted HTTPS installation URL on first launch. Use `:app:assemblePruebaDebug` for a debug-signed test APK. The official release output is unsigned and must be signed privately. Sign privately. For updates keep the distribution ID and certificate, and increment the version code. Check the package, version, host and signature before distribution.
 
 Supply corresponding source, build settings, notices and licenses. Keep private keys, passwords and backups off the server and out of Git. [Offer the APK to authenticated users](../docs/INSTALLATION.md#optional-android-download).
 
@@ -56,4 +56,4 @@ Complete the [phone checks](../docs/TESTING.md#android-playback). See [LICENSE](
 
 ## Experimental background listening statistics
 
-The native clock counts Media3 isPlaying intervals using elapsedRealtime and reports cumulative totals to the trusted web view. The web client records them only with listening history enabled. No native network calls or persistent analytics data are added. Pending totals can be lost when navigating or closing the process. This development version has not yet been built, signed and validated on a real phone; keep the existing signed 1.0.1 APK for production.
+The native clock counts Media3 isPlaying intervals using elapsedRealtime and reports cumulative totals to the trusted web view. The web client records them only with listening history enabled. No native network calls or persistent analytics data are added. Pending totals can be lost when navigating or closing the process. The DEV APK was compiled and tested on the maintainer’s phone against local MAMP. The official unsigned APK was built from source commit `2687f6e688a4d327e5bff4305a28f08099a3ac9e` (build run 49502869037, using the alternate official Maven Central endpoint); the operator must sign it with the original certificate and validate production before replacing 1.0.1. The native version is reported to the trusted web page for update notices.

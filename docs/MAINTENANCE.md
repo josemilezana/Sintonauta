@@ -69,4 +69,4 @@ inkscape radio-app/assets/icon.svg --export-width=512 --export-filename=radio-ap
 
 ## 1.2.0 development upgrade
 
-Preserve the account and per-account podcast collection files. Folders, states, progress and the Listen later queue are additive account data; no catalog rebuild is required. Verify privacy export and history erasure, existing playlists, queue order, episode states, Home suggestions and rollback without restoring old user data. Keep Android 1.0.1 until the new build is validated.
+Preserve the account and per-account podcast collection files. Folders, states, progress and the Listen later queue are additive account data; no catalog rebuild is required. Verify privacy export and history erasure, existing playlists, queue order, episode states, Home suggestions and rollback without restoring old user data. Keep Android 1.0.1 until the new official build is signed and validated in production. Update metadata, signed APK and matching Android source atomically; the notice compares version codes and checks both digests. The public metadata endpoint exposes only availability and version, never credentials or file paths.
