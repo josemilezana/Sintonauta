@@ -29,7 +29,7 @@ const discovery=RadioDiscovery(()=>filterDirectory());
 let restartOnOpen=false, detailShow=null, returnToDetail=false, pickerScroll=0, detailOpener=null;
 
 function matching(podcast, query) {
-    const provider = providerNames[podcast.provider] || '';
+    const provider = podcast.opmlImported ? 'RSS importado' : (providerNames[podcast.provider] || '');
     const text = RadioFilters.normalize([podcast.name, podcast.description, provider].join(' '));
     return query.every(word => text.includes(word));
 }
@@ -123,6 +123,19 @@ function setSaving(value) {
     for (const button of list.querySelectorAll('button[data-id]')) resultAction(button);
 }
 
+function acceptSubscriptions(data) {
+    if (!Array.isArray(data?.ids)||!Array.isArray(data?.podcasts)) return false;
+    for (const id of selected) {
+        if (programs.get(id)?.provider === 'podcastindex' && !data.ids.includes(id)) programs.delete(id);
+    }
+    for (const p of data.podcasts) programs.set(p.id,p);
+    selected=data.ids;
+    window.RadioPodcastLibrary?.subscriptions(selected);
+    drawCollection();
+    for (const button of list.querySelectorAll('button[data-id]')) resultAction(button);
+    return true;
+}
+
 async function editPodcast(operation, fields) {
     if (saving) throw new Error('Espera a que se guarde el cambio anterior.');
     setSaving(true);
@@ -135,15 +148,7 @@ async function editPodcast(operation, fields) {
             throw new Error('No se pudo conectar con Sintonauta. Vuelve a intentarlo.');
         }
         const data = await response.json().catch(() => null);
-        if (Array.isArray(data?.ids)) {
-            for (const id of selected) {
-                if (programs.get(id)?.provider === 'podcastindex' && !data.ids.includes(id)) programs.delete(id);
-            }
-            for (const p of data.podcasts || []) programs.set(p.id, p);
-            selected = data.ids;
-            window.RadioPodcastLibrary?.subscriptions(selected);
-            drawCollection();
-        }
+        if (Array.isArray(data?.ids)) acceptSubscriptions(data);
         if (!response.ok || !Array.isArray(data?.ids)) throw new Error(data?.error || 'No se pudo guardar el cambio.');
     } finally {
         setSaving(false);
@@ -169,7 +174,7 @@ function appendResults() {
     const end = Math.min(shown + batch, matches.length);
     for (; shown < end; shown++) {
         const podcast = matches[shown];
-        const provider = providerNames[podcast.provider] || podcast.short;
+        const provider = podcast.opmlImported ? 'RSS importado' : (providerNames[podcast.provider] || podcast.short);
         const row = RadioDirectoryUI.entry(podcast, [provider, shortDescription(podcast.description, 69).text]);
         if (podcast.meta) {
             row.classList.add('pi-result');
@@ -897,6 +902,7 @@ async function open(podcast,target=null,fromDetail=false){
     }
 }
 window.RadioPodcasts={episodeRow,syncEpisodeButtons,
+    acceptSubscriptions(data){return !saving&&acceptSubscriptions(data);},
     homeShows(){return selected.map(id=>programs.get(id)).filter(Boolean);},
     homeLatest(podcast){if(!selected.includes(podcast.id))return Promise.reject(new Error('Podcast no suscrito.'));return fetchEpisodes(podcast,1);},
     async homeResume(){if(window.RadioPlayer.resumeHome())return true;await offerLastEpisode();return window.RadioPlayer.resumeHome();},
@@ -905,6 +911,7 @@ window.RadioPodcasts={episodeRow,syncEpisodeButtons,
     window.RadioNavigation.show('podcasts',{openEpisode:true});
     open(programs.get(podcast.id) || podcast,episode);
 }};
+$('sn-stats-podcast').addEventListener('click',()=>{if(show)window.SnStats?.open(show.id);});
 $('archive-newest').onclick=()=>open(show,null,returnToDetail);
 function closeEpisodes(){
  request++;feed=null;resetRows();sentinel.hidden=true;controller?.abort();

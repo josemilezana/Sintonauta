@@ -12,15 +12,15 @@ The web app is in Spanish. This guide describes controls in English and retains 
 
 ## Verify the release ZIP
 
-The packaged 1.2.0 release contains the validated web code identified internally as 1.2.0-dev6. For a modified service, audit the checkout and generate its matching source archive using `tools/fuentes.py`; do not reuse an older archive.
+The packaged 1.3.0 release displays web version 1.3.0. For a modified service, audit the checkout and generate its matching source archive using `tools/fuentes.py`; do not reuse an older archive.
 
-For the [source ZIP attached to v1.2.0](https://github.com/josemilezana/Sintonauta/releases/download/v1.2.0/Sintonauta-1.2.0-source.zip), run this command in the download directory on macOS or Linux.
+For the [source ZIP attached to v1.3.0](https://github.com/josemilezana/Sintonauta/releases/download/v1.3.0/Sintonauta-1.3.0-source.zip), run this command in the download directory on macOS or Linux.
 
 ```sh
-shasum -a 256 Sintonauta-1.2.0-source.zip
+shasum -a 256 Sintonauta-1.3.0-source.zip
 ```
 
-Compare the digest to the checksum in the [release notes](https://github.com/josemilezana/Sintonauta/releases/tag/v1.2.0). GitHub builds its automatic archives separately. This checksum applies only to the named ZIP.
+Compare the digest to the checksum in the [release notes](https://github.com/josemilezana/Sintonauta/releases/tag/v1.3.0). GitHub builds its automatic archives separately. This checksum applies only to the named ZIP.
 
 ## Install
 
@@ -112,7 +112,7 @@ The local snapshot contains no play counts. Selecting iVoox shows a link to the 
 php tools/almacen.php migrar
 ```
 
-Version 1.2.0 reuses the v2 catalog without rebuilding it. Keep the private legacy directory for accounts that reference older curated shows. Check the web and CLI extension sets, sign-in, station playback, tab navigation, podcast filtering, saved positions, offline playback and sign-out.
+Version 1.3.0 reuses the v2 catalog without rebuilding it. Keep the private legacy directory for accounts that reference older curated shows. Check the web and CLI extension sets, sign-in, station playback, tab navigation, podcast filtering, saved positions, offline playback and sign-out.
 
 The checked sign-in option creates a separate HttpOnly, SameSite=Lax cookie, marked Secure on HTTPS. It contains 32 random bytes represented in hexadecimal. The optional `devices` record stores a SHA-256 digest, account ID and version, expiry, seat and offline reference. The 90-day window renews at most once per day. Each account can remember 16 devices. The earliest expiry is retired first. An expired PHP session can be restored after checking credentials, account state and capacity. The app preserves offline time limits.
 
@@ -138,4 +138,4 @@ Receive requests privately and verify identity proportionately. Review the accou
 
 ## Android 1.0.2 update
 
-For a modified checkout, audit and build a matching ZIP with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.2.0-source.zip"`. The unmodified release archive is not the matching source for a modified service. Preserve the existing catalog and private configuration. Android 1.0.2 was validated locally and the maintainer confirmed the hosted deployment with the original signing identity. Publish the matching signed official APK, source archive and release metadata together, preserving the existing signing identity. Verify authenticated downloads and the update notice; do not publish the DEV or unsigned APK.
+For a modified checkout, audit and build a matching ZIP with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.3.0-source.zip"`. The unmodified release archive is not the matching source for a modified service. Preserve the existing catalog and private configuration. Android 1.0.2 is unchanged in this web release; retain the existing verified official APK, matching Android source and release metadata. Verify authenticated downloads and the update notice; do not publish the DEV or unsigned APK.

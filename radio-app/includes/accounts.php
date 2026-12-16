@@ -561,6 +561,12 @@ function radio_account_action(string $action, array $fields, ?array $config): ar
                 return ['saved'=>true];
             });
         case 'listening_point': return radio_save_listening_point($fields['point'] ?? null,$fields);
+        case 'opml_export':
+        case 'opml':
+            require_once __DIR__.'/opml.php';
+            sn_opml_request();
+            if ($action==='opml_export') sn_opml_download();
+            return sn_opml_import($fields);
         case 'podcasts':
             require_once __DIR__.'/podcasts.php';
             $id = $fields['id'] ?? '';

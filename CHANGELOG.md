@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 · December 16, 2026
+
+- **More personal listening statistics.** Open **Mis estadísticas** from Home for listening time, active days, streaks, completed episodes, daily trends, a calendar, hourly activity, rankings, known podcast categories, individual podcast statistics and CSV export. Comparisons are shown only when there is enough coverage; older hourly patterns are not inferred.
+- **Privacy-first historical totals.** Listening history remains opt-in. The default retention is 30 days; listeners can voluntarily keep only the daily radio/podcast duration totals for one year or indefinitely. Detailed history, hourly activity and automatic episode progress still expire after up to 30 days. Reducing the retention or deleting history also removes the affected aggregates. Expired history is not reconstructed.
+- **OPML import and export.** In **Mi cuenta**, export subscriptions as a standard OPML file or preview an import before adding it. Duplicate and blocked feeds are skipped; current subscriptions are neither erased nor reordered. RSS feeds from different sources remain separate. The OPML file does not include history or episode states.
+- **Improved RSS playback compatibility.** Eligible audio enclosures with legacy HTTP tracking redirects can use the corresponding HTTPS playback path (including the affected Podcast Index feeds). Publisher restrictions, iVoox consent and download permissions are preserved. No catalog merging or forced provider switching.
+
+Android 1.0.2 (version code 6) is unchanged. This web release requires no catalog rebuild or destructive data migration. The hosted installation is updated separately.
+
+
 ## 1.2.0 · December 15, 2026
 
 Stable release of the validated 1.2.0-dev6 web code and Android 1.0.2 (version code 6). The maintainer confirmed local and hosted validation, including the new Android client signed with the original operator certificate. The internal web version label is retained; this release updates documentation and packaging only.

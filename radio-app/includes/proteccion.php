@@ -96,13 +96,13 @@ function sn_banned(array $show,array $ep=[]):bool{
  $provider=$show['provider']??'';
  if(rp_ivoox_show($show)||rp_ivoox_host($ep['url']??''))$provider='ivoox';
  if(sn_is('proveedor',$provider,$show['meta']['host']??'')||sn_is('podcast',$show['id']??'',$show['name']??'',$show['web']??'')||
-    sn_is('feed',$show['feed']??'')||sn_is('episodio',$ep['id']??'',$ep['title']??'',$ep['web']??'',$ep['url']??''))return true;
- foreach([$show['feed']??'',$show['web']??'',$ep['url']??'',$ep['web']??''] as $url)if(sn_domain($url))return true;
+    sn_is('feed',$show['feed']??'')||sn_is('episodio',$ep['id']??'',$ep['title']??'',$ep['web']??'',$ep['url']??'',$ep['sourceAudioUrl']??'',$ep['sourceAudioTarget']??''))return true;
+ foreach([$show['feed']??'',$show['web']??'',$ep['url']??'',$ep['web']??'',$ep['sourceAudioUrl']??'',$ep['sourceAudioTarget']??''] as $url)if(sn_domain($url))return true;
  return false;
 }
 function sn_audio(array $show,array $ep):bool{
  $url=$ep['url']??'';
- return empty($ep['restricted'])&&!empty($url)&&radio_public_url($url,true)!==''&&!rp_ivoox_show($show)&&!rp_ivoox_host($url)&&!sn_banned($show,$ep)
+ return empty($ep['restricted'])&&empty($ep['sourceAudioUrl'])&&!empty($url)&&radio_public_url($url,true)!==''&&!rp_ivoox_show($show)&&!rp_ivoox_host($url)&&!sn_banned($show,$ep)
    &&sn_domain($url,'descarga')&&!sn_domain($url,'sin-descarga')&&!sn_is('solo-web',$show['id']??'');
 }
 function sn_show_guard(array $s):void{
@@ -218,7 +218,10 @@ function sn_action(string $a,array $f):array{
    foreach($sessions as &$row)unset($row['id']);
    foreach($lib['news']??[] as $k=>$news)unset($lib['news'][$k]['token']);
    $out=['fecha'=>gmdate('c'),'cuenta'=>array_intersect_key($u,array_flip($fields)),'coleccion'=>$lib,'sesiones'=>$sessions];
-   if(isset($u['home'])){ $out['cuenta']['home']=sn_home_data($u);unset($out['cuenta']['home']['epoch']); }
+   if(isset($u['home'])){
+    $out['cuenta']['home']=sn_home_data($u);unset($out['cuenta']['home']['epoch']);
+    $out['cuenta']['estadisticas']=array_intersect_key(sn_stats_report($u),array_flip(['retention','retentionChanged','archive','hours']));
+   }
    foreach($u['subscription_start']??[] as $name=>$r)$out['altas_de_podcast'][$name]=$r['at']??null;
    if(isset($d['mail_changes'][$id]))$out['cambio_pendiente']=$d['mail_changes'][$id]['email'];
    foreach($d['invites'] as $r)if($r['used']===$id||($r['email']??'')===$u['email'])$out['invitaciones'][]=array_intersect_key($r,array_flip(['mode','created','expires','revoked']));
@@ -285,7 +288,7 @@ function sn_filter(array $pack,array $s):array{
 function sn_saved(array $e):array{
  $show=$e['show']??[];
  if(sn_banned($show,$e)||sn_is('solo-web',$show['id']??'')){
-  foreach(['url','image','web','photo','description'] as $k)$e[$k]='';
+  foreach(['url','image','web','photo','description','sourceAudioUrl','sourceAudioTarget'] as $k)$e[$k]='';
   $e['restricted']=true;
   foreach(['logo','web','feed','description'] as $k)$e['show'][$k]='';
  }

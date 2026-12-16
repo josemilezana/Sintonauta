@@ -58,3 +58,7 @@ Test two isolated accounts, folder assignment and deletion, multiple episode sta
 ## Android update notice (1.2.0)
 
 The maintainer validated the DEV build on a phone against MAMP. Before production confirmation, verify the old official APK shows the new version, the new APK does not, browsers and DEV builds do not show misleading notices, unavailable or mismatched release files suppress the notice, and downloads still require authentication. Test the original signing certificate and app-link association before and after deployment.
+
+## 1.3.0 regression checks
+
+Use fictional accounts. Confirm HTTPS normalization for eligible legacy RSS audio URLs without bypassing restrictions; retain episode identities and provider boundaries. Preview and import nested OPML, duplicate feeds, malformed XML and blocked sources; export and reimport without changing existing subscriptions. Verify authenticated POST and CSRF requirements. Validate statistics arithmetic, retention choices, no resurrection of expired data, CSV totals, history erasure, hourly data coverage and automatic completion counts. Check the narrow-screen dashboard, calendar, account OPML and retention controls. Keep the existing Android release and catalog unchanged.

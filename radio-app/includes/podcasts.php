@@ -23,6 +23,7 @@ function podcast_user_catalog(array $user): array
 
 function podcast_is_ivoox(array $show): bool
 {
+    if (!empty($show['opmlImported'])) return rp_ivoox_show($show);
     if (($show['provider'] ?? '') === 'ivoox') return true;
     return ($show['provider'] ?? '') === 'podcastindex'
         && (bool)preg_match('/(?:^|\.)ivoox\.com$/iD', parse_url($show['feed'], PHP_URL_HOST) ?? '');
@@ -35,6 +36,46 @@ function podcast_url(string $value): string {
 // Conservar el enlace del RSS, incluidos los redireccionamientos del editor.
 function podcast_audio_url(string $value, array $show): string {
  return ($show['provider']??'')==='podcastindex' ? radio_public_url($value, true) : podcast_url($value);
+}
+// Recover only a candidate, never proxy or probe media on the hosting server.
+// TLS and actual playback are checked by the existing client. Keep publisher
+// tracking prefixes and the original enclosure for rights checks and identity.
+function podcast_audio_https_candidate(string $value, array $show): array {
+ if (($show['provider']??'')!=='podcastindex' || podcast_is_ivoox($show)) return [];
+ $value=trim($value);
+ if (!str_starts_with($value,'http://') || podcast_index_feed_url($value)==='') return [];
+ $p=parse_url($value);
+ $host=strtolower($p['host']??'');
+ if (isset($p['port']) || isset($p['fragment']) || rp_ivoox_host($value)
+     || preg_match('/\.(?:local|localhost|internal|home|lan|test|invalid)$/iD',$host)) return [];
+ $candidate='https://'.substr($value,7);
+ $target='';
+ // Podtrac documents dts.podtrac.com/redirect.mp3/ as its current HTTPS
+ // measurement prefix. Only translate its exact old MP3 prefix; do not strip
+ // tracking, advertising or access parameters from any enclosure.
+ if (preg_match('~^http://(?:www\.)?podtrac\.com/pts/redirect\.mp3/(.+)$~D',$value,$m)) {
+  $target='https://'.$m[1];
+  $parts=parse_url($target);
+  if (!$parts || podcast_index_feed_url($target)==='' || isset($parts['port'])
+      || isset($parts['fragment']) || empty($parts['path']) || rp_ivoox_host($target)
+      || preg_match('/\.(?:local|localhost|internal|home|lan|test|invalid)$/iD',$parts['host']??'')) return [];
+  $candidate='https://dts.podtrac.com/redirect.mp3/'.$m[1];
+ }
+ if (radio_public_url($candidate,true)==='') return [];
+ return ['url'=>$candidate,'sourceAudioUrl'=>$value,'sourceAudioTarget'=>$target];
+}
+function podcast_select_audio(array $enclosures,array $show,bool $restricted): array {
+ // Preserve the original selection and episode hashes, including old episodes
+ // without GUID whose only enclosure was HTTP (old URL was empty).
+ $legacy='';
+ foreach($enclosures as $raw){$legacy=podcast_audio_url($raw,$show);if($legacy!=='')break;}
+ $result=['url'=>$restricted?'':$legacy,'legacyUrl'=>$legacy];
+ if($restricted || $legacy!=='')return $result;
+ foreach($enclosures as $raw){
+  $candidate=podcast_audio_https_candidate($raw,$show);
+  if($candidate)return $candidate+['legacyUrl'=>$legacy];
+ }
+ return $result;
 }
 function podcast_text(string $value): string { return trim(html_entity_decode(strip_tags($value),ENT_QUOTES|ENT_HTML5,'UTF-8')); }
 function podcast_description_text(string $value): string
@@ -74,6 +115,11 @@ function podcast_ivoox_feed_audio(string $url): bool
 function podcast_ivoox_labels(array $data, array $show): array
 {
     if (($show['provider'] ?? '') !== 'podcastindex') $data['show'] = $show;
+    // RSS cache metadata originates with the editor; keep the user's label.
+    if (!empty($show['opmlImported'])) {
+        $data['show']['name']=$show['name'];
+        $show=$data['show'];
+    }
     if (!podcast_is_ivoox($show)) return $data;
     foreach ($data['episodes'] as &$episode) {
         if ($episode['restricted']) continue;
@@ -91,12 +137,20 @@ function podcast_cache_dir(): string
     return sys_get_temp_dir().'/radioapp-podcasts-'.substr(hash('sha256', __DIR__), 0, 20);
 }
 
+function podcast_cache_file(array $show): string
+{
+    // Do not mix independently imported RSS metadata with Podcast Index caches.
+    $key=$show['id'];
+    if (!empty($show['opmlImported'])) $key.='-rss-'.hash('sha256',$show['feed']);
+    return podcast_cache_dir().'/'.$key.'.json';
+}
+
 function podcast_check_preview(array $show, string $episodeId): ?bool
 {
     rp_check_ivoox($show);
     if (!podcast_is_ivoox($show) || !preg_match('/^[0-9a-f]{64}$/D', $episodeId)) return null;
     $dir = podcast_cache_dir();
-    $feed = json_decode((string) @file_get_contents($dir.'/'.$show['id'].'.json'), true);
+    $feed = json_decode((string) @file_get_contents(podcast_cache_file($show)), true);
     $url = '';
     foreach ($feed['episodes'] ?? [] as $episode) {
         if ($episode['id'] === $episodeId && !$episode['restricted']) {
@@ -176,6 +230,10 @@ function podcast_parse(string $xml, array $show): array {
  if(!$root || !isset($root->channel)) throw new RuntimeException('No se pudo leer el feed.');
  if (($show['provider'] ?? '') === 'podcastindex') {
   $channel = $root->channel;
+  if (!empty($show['opmlImported'])) {
+   // Do not share a user-supplied OPML title in the per-feed cache.
+   $show['name']=radio_text(podcast_text((string)$channel->title),200) ?: (string)parse_url($show['feed'],PHP_URL_HOST);
+  }
   $itunes = $channel->children('http://www.itunes.com/dtds/podcast-1.0.dtd');
   $description = podcast_description_text((string)$channel->description) ?: podcast_description_text((string)$itunes->summary);
   $show['description'] = radio_text($description, 350) ?: $show['description'];
@@ -201,29 +259,34 @@ function podcast_parse(string $xml, array $show): array {
   $description=podcast_description_text((string)$item->description);
   if($description==='')$description=podcast_description_text((string)$it->summary) ?: podcast_description_text($content);
   $restricted=podcast_fans_only($title,$description,$ivoox);
-  $url='';
+  $enclosures=[];
   foreach($item->enclosure as $enclosure){
-   if(str_starts_with((string)$enclosure['type'],'image/'))continue;
-   $url=podcast_audio_url((string)$enclosure['url'],$show);
-   if($url!=='')break;
+   if(str_starts_with(strtolower((string)$enclosure['type']),'image/'))continue;
+   $enclosures[]=(string)$enclosure['url'];
   }
+  $audio=podcast_select_audio($enclosures,$show,$restricted);
+  $url=$audio['url'];
   $link=radio_public_url((string)$item->link, true) ?: $show['web'];
   $published=trim((string)$item->pubDate);
   if($published==='')$published=trim((string)$item->children('http://purl.org/dc/elements/1.1/')->date);
   $date=$published!==''?strtotime($published):false;
   $images=podcast_episode_images($item,$it);
   $primary=array_shift($images)??'';
-  $episodes[]=['id'=>hash('sha256',$show['id'].'|'.((string)$item->guid ?: $url.$title)), 'title'=>$title,'description'=>$description,'image'=>$primary,'imageAlternates'=>$images,'publicArt'=>$primary!=='','url'=>$restricted?'':$url,'web'=>$link,'restricted'=>$restricted,'date'=>$date!==false?gmdate('Y-m-d',$date):'','publishedAt'=>$date!==false?$date:null,'duration'=>podcast_text((string)$it->duration)];
+  $episodes[]=['id'=>hash('sha256',$show['id'].'|'.((string)$item->guid ?: $audio['legacyUrl'].$title)), 'title'=>$title,'description'=>$description,'image'=>$primary,'imageAlternates'=>$images,'publicArt'=>$primary!=='','url'=>$restricted?'':$url,'web'=>$link,'restricted'=>$restricted,'date'=>$date!==false?gmdate('Y-m-d',$date):'','publishedAt'=>$date!==false?$date:null,'duration'=>podcast_text((string)$it->duration)];
+  if(isset($audio['sourceAudioUrl'])) {
+   $episodes[count($episodes)-1]['sourceAudioUrl']=$audio['sourceAudioUrl'];
+   $episodes[count($episodes)-1]['sourceAudioTarget']=$audio['sourceAudioTarget'];
+  }
   if(count($episodes)>=1000)break;
  }
- return ['show'=>$show,'episodes'=>$episodes,'stale'=>false,'format'=>4];
+ return ['show'=>$show,'episodes'=>$episodes,'stale'=>false,'format'=>5];
 }
 function podcast_load(array $show, int $ttl=900): array {
  rp_check_ivoox($show);
  if(!function_exists('curl_init') || !function_exists('simplexml_load_string')) throw new RuntimeException('Activa las extensiones PHP cURL y SimpleXML.');
  $dir=podcast_cache_dir();
  if(!is_dir($dir)) @mkdir($dir,0700);
- $result=podcast_cached_source($dir.'/'.$show['id'].'.json',static function() use ($show): array {
+ $result=podcast_cached_source(podcast_cache_file($show),static function() use ($show): array {
   if (($show['provider'] ?? '') === 'podcastindex') {
    $body = podcast_index_feed_body($show['feed'],$viaIvoox);
    if ($viaIvoox) $show['meta']['host']='iVoox';
@@ -234,7 +297,7 @@ function podcast_load(array $show, int $ttl=900): array {
    if($ok===false || $code!==200)throw new RuntimeException('La fuente no está disponible. Prueba de nuevo o abre su web.');
   }
   return podcast_parse($body,$show);
- },$ttl,4);
+ },$ttl,5);
  // Una copia en caché también debe respetar el permiso actual.
  rp_check_ivoox($result['show']??$show);
  return function_exists('sn_filter')?sn_filter($result,$result['show']??$show):$result;

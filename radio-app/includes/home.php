@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/stats.php';
+
 const SN_HOME_MODULES = ['greeting','resume','stations','news','recent','discover','stats'];
 const SN_HOME_DAYS = 30;
 
@@ -20,23 +22,33 @@ function sn_home_data(array $u): array {
     if(empty($h['stats_layout_v2']))$hidden=array_values(array_diff($hidden,['stats']));
     return ['order'=>$order,'hidden'=>$hidden,
         'tracking'=>($h['tracking']??false)===true,'tracking_changed'=>$h['tracking_changed']??null,'epoch'=>$h['epoch']??'',
-        'days'=>$days,'recent'=>$recent];
+        'days'=>$days,'recent'=>$recent,'statsRetention'=>sn_stats_retention($h)];
 }
 // Maintenance runs with normal authenticated activity; inactive installations have no scheduler.
 function sn_home_prune(array &$u): void {
     if (!isset($u['home'])) return;
-    $h=&$u['home'];$view=sn_home_data($u);
+    $h=&$u['home'];sn_stats_archive($h,time());$view=sn_home_data($u);
     $h['days']=$view['days'];$h['recent']=$view['recent'];
     $h['seen']=array_filter($h['seen']??[],static fn($at)=>$at>time()-7200);
 }
 function sn_home_clear(array &$u): void {
     if (!isset($u['home'])) return;
-    unset($u['home']['days'],$u['home']['recent'],$u['home']['seen']);
+    unset($u['home']['days'],$u['home']['recent'],$u['home']['seen'],$u['home']['stats_archive'],$u['home']['stats_hours']);
     $u['home']['epoch']=bin2hex(random_bytes(16));
 }
 function sn_home_action(array $fields): array {
     $op=$fields['operation']??'read';
     if ($op==='read') return sn_home_data(radio_listener());
+    if (in_array($op,['statistics','stats_retention','stats_csv'],true)) {
+        if (!empty($GLOBALS['guest'])) throw new RadioAccountError('Las estadísticas requieren una cuenta registrada.',403);
+        if ($op==='statistics') return sn_stats_report(radio_listener());
+        if ($op==='stats_csv') sn_stats_download($fields);
+        $choice=$fields['retention']??null;
+        if (!is_string($choice)||!in_array($choice,SN_STATS_RETENTION,true)) throw new RadioAccountError('Plazo no válido.',400);
+        return radio_edit_listener(static function(array &$u)use($choice):array {
+            sn_stats_set_retention($u,$choice,time());return sn_stats_report($u);
+        });
+    }
     if ($op==='settings') {
         $raw=$fields['settings']??null;
         if (!is_string($raw)||strlen($raw)>2048) throw new RadioAccountError('Preferencias no válidas.',400);
@@ -69,18 +81,21 @@ function sn_home_action(array $fields): array {
         $r['show']=$r['kind']==='podcast'?$r['show']:'';
         $r['page']=max(1,min(5000,(int)($r['page']??1)));
         $r['publishedAt']=is_int($r['publishedAt']??null)?$r['publishedAt']:null;
-        $clean[]=array_intersect_key($r,array_flip(['event','kind','seconds','id','show','title','name','page','publishedAt']));
+        if (!is_int($r['hour']??null)) unset($r['hour']);
+        $clean[]=array_intersect_key($r,array_flip(['event','kind','seconds','id','show','title','name','page','publishedAt','hour']));
     }
     return radio_edit_listener(static function(array &$u)use($fields,$clean):array {
         $h=&$u['home'];$h??=[];
         if (empty($h['tracking'])||!is_string($fields['epoch']??null)||!hash_equals($h['epoch']??'',$fields['epoch'])) return sn_home_data($u);
         $now=time();$day=gmdate('Y-m-d',$now);$cut=gmdate('Y-m-d',$now-(SN_HOME_DAYS-1)*86400);
+        sn_stats_archive($h,$now);
         $h['days']=array_filter($h['days']??[],static fn($k)=>$k >= $cut,ARRAY_FILTER_USE_KEY);
         $h['recent']=array_values(array_filter($h['recent']??[],static fn($r)=>($r['at']??0)>=$now-SN_HOME_DAYS*86400));
         $h['seen']=array_filter($h['seen']??[],static fn($at)=>$at>$now-7200);
         foreach ($clean as $r) {
             if(isset($h['seen'][$r['event']]))continue;
             $h['seen'][$r['event']]=$now;
+            sn_stats_accept_hour($h,$r,$now);
             $d=&$h['days'][$day];$d??=['radio'=>0,'podcast'=>0,'stations'=>[]];
             $kind=$r['kind'];$d[$kind]=min(86400,(int)$d[$kind]+$r['seconds']);
             if($kind==='radio'&&(isset($d['stations'][$r['id']])||count($d['stations'])<100)) $d['stations'][$r['id']]=min(86400,($d['stations'][$r['id']]??0)+$r['seconds']);
@@ -94,7 +109,7 @@ function sn_home_action(array $fields): array {
             }
             unset($d);
             $h['recent']=array_values(array_filter($h['recent'],static fn($old)=>$old['kind']!==$kind||$old['id']!==$r['id']||$old['show']!==$r['show']));
-            unset($r['event'],$r['seconds']);$r['at']=$now;array_unshift($h['recent'],$r);
+            unset($r['event'],$r['seconds'],$r['hour']);$r['at']=$now;array_unshift($h['recent'],$r);
         }
         $h['recent']=array_slice($h['recent'],0,50);$h['seen']=array_slice($h['seen'],-1000,null,true);
         return sn_home_data($u);

@@ -18,10 +18,10 @@ function banned(show,ep){
  const p=show||ep?.show||{};
  return !state||is('proveedor',p.provider,p.meta?.host,window.RPSource?.related(p,ep)?'ivoox':'')||
  is('feed',p.feed)||is('podcast',p.id,p.web,p.name)||is('solo-web',p.id)||
- is('episodio',ep?.id,ep?.url,ep?.web,ep?.title)||[p.feed,p.web,ep?.url,ep?.web].some(u=>domain(u));
+ is('episodio',ep?.id,ep?.url,ep?.web,ep?.title,ep?.sourceAudioUrl,ep?.sourceAudioTarget)||[p.feed,p.web,ep?.url,ep?.web,ep?.sourceAudioUrl,ep?.sourceAudioTarget].some(u=>domain(u));
 }
 function download(p,ep){
- return !banned(p,ep)&&!ep?.restricted&&/^https:\/\//i.test(ep?.url)&&domain(ep.url,'descarga')&&!domain(ep.url,'sin-descarga')&&!window.RPSource?.related(p,ep);
+ return !banned(p,ep)&&!ep?.restricted&&!ep?.sourceAudioUrl&&/^https:\/\//i.test(ep?.url)&&domain(ep.url,'descarga')&&!domain(ep.url,'sin-descarga')&&!window.RPSource?.related(p,ep);
 }
 function art(u,p,ep){
  if(!u||!state||is('imagen',u)||banned(p,ep))return false;

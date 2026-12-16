@@ -58,11 +58,11 @@ function radio_playlist_episode(array $show, array $fields, bool $audio=true): a
         if ($episode['id'] !== $id) continue;
         if(sn_banned($show,$episode))sn_fail('Contenido suspendido.',403);
         if ($audio && (!$episode['url'] || $episode['restricted'])) throw new RadioAccountError('El editor no ofrece este audio en Sintonauta.',409);
-        $item = array_intersect_key($episode,array_flip(['id','title','url','image','web','duration','date','publishedAt','preview','originals','description','restricted']));
+        $item = array_intersect_key($episode,array_flip(['id','title','url','image','web','duration','date','publishedAt','preview','originals','description','restricted','sourceAudioUrl','sourceAudioTarget']));
         $item['title'] = radio_text($item['title'],360);
         $item['description']=radio_text($episode['description'] ?? '',900);
         $item['page'] = $page;
-        $item['show'] = array_intersect_key($feed['show'],array_flip(['id','name','short','logo','color','web','feed','provider','description']));
+        $item['show'] = array_intersect_key($feed['show'],array_flip(['id','name','short','logo','color','web','feed','provider','description','opmlImported']));
         if (rp_ivoox_show($show) || rp_ivoox_show($feed['show'])) $item['show']['meta']['host']='iVoox';
         return $item;
     }

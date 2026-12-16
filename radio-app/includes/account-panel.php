@@ -29,6 +29,7 @@
 <?php endif; ?>
 <?php if (!$guest): ?><details class="account-details"><summary>Cambiar mi contraseña</summary><form id="password-form" class="account-form"><label for="account-current">Contraseña actual</label><input id="account-current" name="current" type="password" autocomplete="current-password" required><label for="account-password">Nueva contraseña</label><input id="account-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required><label for="account-confirm">Repite la nueva contraseña</label><input id="account-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required><p class="field-note">Usa una frase de al menos 12 caracteres. Se cerrarán tus otras sesiones.</p><button class="primary" type="submit">Guardar contraseña</button></form></details>
 <?php endif; ?>
+<?php require __DIR__.'/opml-panel.php'; ?>
 <?php require __DIR__.'/preferencias.php'; require __DIR__.'/derechos.php'; ?>
 <?php require __DIR__.'/creditos.php'; ?>
 

@@ -1,6 +1,6 @@
 <section id="home-panel" aria-label="Inicio"<?=$section==='home'?'':' hidden'?>>
   <div class="sn-home-heading">
-    <h1 class="sn-home-brand"><img src="assets/icon.svg?v=1.0.4" width="31" height="31" alt=""><span>Sintonauta</span><small class="sn-home-version">v1.2.0-dev6</small></h1>
+    <h1 class="sn-home-brand"><img src="assets/icon.svg?v=1.0.4" width="31" height="31" alt=""><span>Sintonauta</span><small class="sn-home-version">v1.3.0</small></h1>
     <div class="sn-home-header-actions"><button type="button" class="sn-home-customize" id="home-customize" title="Personalizar Inicio" aria-label="Personalizar Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg></button><button type="button" class="sn-home-customize sn-home-logout" id="home-logout" title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5.75A1.75 1.75 0 0 0 4 5.75v12.5C4 19.22 4.78 20 5.75 20H10M9 12h11m-4.5-4.5L20 12l-4.5 4.5"/></svg></button></div>
   </div>
   <?php require __DIR__.'/home-install.php'; if($snApkAvailable): ?>
@@ -14,7 +14,7 @@
     <p>Ordena y muestra únicamente los módulos que quieras.</p>
     <div id="home-order"></div>
     <label class="sn-home-consent"><input type="checkbox" id="home-tracking"> Guardar historial y estadísticas de escucha (voluntario).</label>
-    <p class="sn-home-muted">Se conservan los últimos 30 días (hasta 50 elementos recientes), incluidos los estados automáticos de episodios. Los estados marcados manualmente se guardan hasta que los borres o cambies. Se depuran con la actividad del servicio. El tiempo es aproximado. Desactivar el registro no borra lo anterior. Puedes borrarlo desde Mi cuenta. No se envían a servicios de analítica.</p>
+    <p class="sn-home-muted">Se conservan los últimos 30 días (hasta 50 elementos recientes), incluidos los estados automáticos de episodios. Los estados marcados manualmente se guardan hasta que los borres o cambies. Puedes ampliar voluntariamente solo la conservación de los totales diarios desde Mis estadísticas (1 año o indefinidamente); el detalle sigue limitado a 30 días. Se depuran con la actividad del servicio. El tiempo es aproximado. Desactivar el registro no borra lo anterior. Puedes borrarlo desde Mi cuenta. No se envían a servicios de analítica.</p>
     <p id="home-settings-status" role="status"></p>
     <div class="sn-home-actions">
       <button type="button" id="home-reset" title="Restablecer orden y módulos" aria-label="Restablecer orden y módulos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg><span>Restablecer</span></button>
