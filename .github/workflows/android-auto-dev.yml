@@ -48,6 +48,10 @@ jobs:
           echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+      - name: Check experimental PHP bridge
+        run: |
+          php -l radio-app/car-dev.php
+          php tests/car-dev-test.php
       - name: Native regression tests
         working-directory: android
         shell: bash
@@ -72,17 +76,19 @@ jobs:
           apk=android/app/build/outputs/apk/prueba/debug/app-prueba-debug.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/aapt" dump badging "$apk" > /tmp/auto-badging.txt
-          grep -F "package: name='org.sintonauta.autotest.dev103' versionCode='7' versionName='1.0.3-prueba'" /tmp/auto-badging.txt
+          grep -F "package: name='org.sintonauta.autotest.dev103b' versionCode='7' versionName='1.0.3-auto-dev2'" /tmp/auto-badging.txt
           "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/auto-manifest.txt
           grep -F 'com.google.android.gms.car.application' /tmp/auto-manifest.txt
           grep -F 'android.media.browse.MediaBrowserService' /tmp/auto-manifest.txt
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           mkdir -p result
-          cp "$apk" result/Sintonauta-AUTO-DEV-1.0.3.apk
-          (cd result && sha256sum Sintonauta-AUTO-DEV-1.0.3.apk > SHA256SUMS)
+          cp "$apk" result/Sintonauta-AUTO-DEV-1.0.3-dev2.apk
+          cp radio-app/car-dev.php result/car-dev.php
+          cp android/tools/instalar_auto_dev2.sh result/instalar_auto_dev2.sh
+          (cd result && sha256sum Sintonauta-AUTO-DEV-1.0.3-dev2.apk car-dev.php instalar_auto_dev2.sh > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Sintonauta-AUTO-DEV-1.0.3
+          name: Sintonauta-AUTO-DEV-1.0.3-dev2
           path: result/
           if-no-files-found: error
           retention-days: 7
