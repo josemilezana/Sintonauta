@@ -1,0 +1,66 @@
+name: Android Auto DEV
+on:
+  push:
+    branches:
+      - android-auto-dev1
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/android-auto-dev1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK and verified Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' -o "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+      - name: Native regression tests
+        working-directory: android
+        shell: bash
+        run: |
+          mkdir -p build/check
+          src=app/src/main/java/org/sintonauta/client
+          javac -d build/check "$src/LivePlan.java" "$src/EpisodePlan.java" "$src/EpisodeFocus.java" "$src/ListeningClock.java" tests/*Test.java
+          for test in LivePlanTest EpisodePlanTest EpisodeFocusTest ListeningClockTest; do
+            java -cp build/check "org.sintonauta.client.$test"
+          done
+      - name: Test and compile DEV only
+        working-directory: android
+        shell: bash
+        run: |
+          gradle --no-daemon --stacktrace -PsintonautaHost=example.invalid -PsintonautaId=org.sintonauta.autotest :app:testPruebaDebugUnitTest :app:assemblePruebaDebug
+      - name: Verify debug APK identity, car service and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/prueba/debug/app-prueba-debug.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/aapt" dump badging "$apk" > /tmp/auto-badging.txt
+          grep -F "package: name='org.sintonauta.autotest.dev103' versionCode='7' versionName='1.0.3-prueba'" /tmp/auto-badging.txt
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/auto-manifest.txt
+          grep -F 'com.google.android.gms.car.application' /tmp/auto-manifest.txt
+          grep -F 'android.media.browse.MediaBrowserService' /tmp/auto-manifest.txt
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          mkdir -p result
+          cp "$apk" result/Sintonauta-AUTO-DEV-1.0.3.apk
+          (cd result && sha256sum Sintonauta-AUTO-DEV-1.0.3.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sintonauta-AUTO-DEV-1.0.3
+          path: result/
+          if-no-files-found: error
+          retention-days: 7

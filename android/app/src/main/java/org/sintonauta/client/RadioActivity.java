@@ -41,6 +41,7 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
             if(!path.endsWith("/"))path+="/";
             if(!path.matches("/(?:[A-Za-z0-9_-]+/)*"))return false;
             origin="https://"+host; basePath=path; configured=true;
+            CarDial.configure(this,home());
             return true;
         }catch(IllegalArgumentException ex){return false;}
     }
@@ -213,6 +214,11 @@ public final class RadioActivity extends ComponentActivity implements RadioServi
         }).start();
     }
     private void command(String input){
+        if(TEST && isSitePage()){
+            if("car-ready".equals(input)){CarDial.ready(this,true);RadioService.refreshCarDial();return;}
+            if("car-logout".equals(input)){CarDial.ready(this,false);RadioService.invalidateCar();return;}
+            if("car-invalidate".equals(input)){RadioService.invalidateCar();return;}
+        }
         if(input!=null && input.startsWith("datos:") && isSitePage()){
             if(input.length()<=8000000)exportData(input.substring(6));
             else Toast.makeText(this,"Exportación grande. Usa un navegador.",Toast.LENGTH_LONG).show();

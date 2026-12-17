@@ -51,12 +51,17 @@ public final class PodcastService extends Service {
         return owns(id) && current.track.state.canAdvance(now());
     }
     static void start(Context c,Track t){
+        RadioService.cancelForPodcast();
         if(current!=null && current.track!=null){current.open(t);return;}
         pending=t;
         Intent launch=new Intent(c,PodcastService.class).putExtra("request",t.id);
         try{
             if(Build.VERSION.SDK_INT>=26)c.startForegroundService(launch);else c.startService(launch);
         } catch(RuntimeException e){pending=null;notifyPage(t,"error");}
+    }
+    static void cancelForRadio(){
+        pending=null;
+        if(current!=null && current.track!=null)current.finish("stopped");
     }
     static void cancel(String id){
         if(pending!=null && pending.id.equals(id))pending=null;
