@@ -4,6 +4,11 @@
     window.SnNativeMeterVersion=1;
     const port = window.SintonautaPort;
     const send = data => port.postMessage(JSON.stringify(data));
+    // DEV only on the native side: clear selections/requests on logout or policy invalidation.
+    document.addEventListener('sintonauta-invalidate',()=>port.postMessage('car-invalidate'));
+    document.addEventListener('submit',e=>{if(e.target.id==='logout-form')port.postMessage('car-logout');},true);
+    const carReady=()=>{if(document.getElementById('station-data')&&document.getElementById('logout-form'))port.postMessage('car-ready');};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',carReady,{once:true});else carReady();
     let serial = 0;
     const prefix = 'live-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-';
     const make = (audio,notify) => {

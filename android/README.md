@@ -1,6 +1,6 @@
-# Sintonauta for Android · 1.0.2
+# Sintonauta for Android · 1.0.3
 
-This optional client opens your Sintonauta site in a dedicated window without an address bar. It requires Android 7 or later, an up-to-date Android System WebView and a site at the root of an HTTPS domain you control on the default port. The stable web release is 1.2.0; its internal web label is 1.2.0-dev6. Android uses its own version numbers. For a browser installation, follow the [web app guide](../docs/INSTALLATION.md#install-the-web-app).
+This optional client opens your Sintonauta site in a dedicated window without an address bar. It requires Android 7 or later, an up-to-date Android System WebView and a site at the root of an HTTPS domain you control on the default port. The companion web release is 1.3.1. Android uses its own version numbers. For a browser installation, follow the [web app guide](../docs/INSTALLATION.md#install-the-web-app).
 
 ## Build for your domain
 
@@ -11,7 +11,7 @@ gradle -PsintonautaHost=radio.example.org -PsintonautaId=org.example.miradio \
   :app:assembleOficialRelease :app:assemblePruebaRelease
 ```
 
-The distribution variant keeps your application ID. The test variant adds `.dev102` for side-by-side testing and accepts a trusted HTTPS installation URL on first launch. Use `:app:assemblePruebaDebug` for a debug-signed test APK. The official release output is unsigned and must be signed privately. Sign privately. For updates keep the distribution ID and certificate, and increment the version code. Check the package, version, host and signature before distribution.
+The distribution variant keeps your application ID. The test variant adds `.dev103` for side-by-side testing and accepts a trusted HTTPS installation URL on first launch. Use `:app:assemblePruebaDebug` for a debug-signed test APK. The official release output is unsigned and must be signed privately. Sign privately. For updates keep the distribution ID and certificate, and increment the version code. Check the package, version, host and signature before distribution.
 
 Supply corresponding source, build settings, notices and licenses. Keep private keys, passwords and backups off the server and out of Git. [Offer the APK to authenticated users](../docs/INSTALLATION.md#optional-android-download).
 
@@ -56,4 +56,9 @@ Complete the [phone checks](../docs/TESTING.md#android-playback). See [LICENSE](
 
 ## Background listening statistics
 
-The native clock counts Media3 isPlaying intervals using elapsedRealtime and reports cumulative totals to the trusted web view. The web client records them only with listening history enabled. No native network calls or persistent analytics data are added. Pending totals can be lost when navigating or closing the process. The DEV APK was compiled and tested on the maintainer’s phone against local MAMP. The official unsigned APK was built from source commit `2687f6e688a4d327e5bff4305a28f08099a3ac9e` (build run 49502869037, using the alternate official Maven Central endpoint); the maintainer signed it with the original certificate and confirmed the hosted deployment. Independent operators must sign and validate their own builds before replacing 1.0.1. The native version is reported to the trusted web page for update notices.
+The native clock counts Media3 isPlaying intervals using elapsedRealtime and reports cumulative totals to the trusted web view. The web client records them only with listening history enabled. Phone playback uses the trusted web view for synchronization. Android Auto queries the authenticated instance and synchronizes its progress and opted-in listening statistics directly, using the existing account handlers. No external analytics or persistent native analytics storage is added. Pending totals can be lost when navigating or closing the process. The DEV APK was compiled and tested on the maintainer’s phone against local MAMP. The official unsigned APK was built from source commit `2687f6e688a4d327e5bff4305a28f08099a3ac9e` (build run 49502869037, using the alternate official Maven Central endpoint); the maintainer signed it with the original certificate and confirmed the hosted deployment. Independent operators must sign and validate their own builds before replacing 1.0.1. The native version is reported to the trusted web page for update notices.
+
+
+## Android Auto preview
+
+Open and sign in to Sintonauta on the phone first. The car media app lists your stations, podcasts, unfinished episode and queue. Playback uses the original source; offline audio is not offered through the car interface. The optional thumbnails are fetched without blocking navigation. The DEV3 build was validated in the desktop head unit; real vehicles, Android Automotive OS and Google Play certification have not been validated. For a manually installed media app, Android Auto developer settings may require allowing unknown sources. Configure while parked. See the [Android Auto testing instructions](https://developer.android.com/training/cars/testing). Pending statistics may be lost if the process stops offline.

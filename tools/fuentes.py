@@ -4,7 +4,7 @@ import argparse, hashlib, sys, zipfile
 from pathlib import Path
 sys.dont_write_bytecode=True
 from auditar import ROOT, audit
-LABEL='Sintonauta-1.3.0'
+LABEL='Sintonauta-1.3.1'
 def build(dest):
     if not dest.name.endswith('.zip') or ROOT in dest.parent.resolve().parents or dest.parent.resolve()==ROOT:
         raise ValueError('Indica un ZIP nuevo fuera de la carpeta de la distribución.')
@@ -16,7 +16,7 @@ def build(dest):
     with dest.open('xb') as f:
         with zipfile.ZipFile(f,'w') as archive:
             for name,raw in sorted(files.items()):
-                entry=zipfile.ZipInfo(LABEL+'/'+name,(2026,12,16,12,0,0))
+                entry=zipfile.ZipInfo(LABEL+'/'+name,(2026,12,17,12,0,0))
                 entry.external_attr=0o100644<<16
                 entry.create_system=3
                 entry.compress_type=zipfile.ZIP_DEFLATED
@@ -30,3 +30,4 @@ if __name__=='__main__':
     parser.add_argument('destino',type=Path,help='Ruta de salida nueva con extensión .zip.')
     try:build(parser.parse_args().destino.expanduser())
     except (OSError,ValueError,KeyError,zipfile.BadZipFile) as e:sys.exit('Preparación interrumpida. '+str(e))
+

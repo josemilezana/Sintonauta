@@ -2,7 +2,7 @@
 
 ## Android client
 
-AndroidX Activity 1.10.1, WebKit 1.13.0 and Media3 ExoPlayer/HLS 1.6.1 are provided by Google and the Android Open Source Project. See the [Apache 2.0 license](radio-app/assets/vendor/Apache-2.0.txt) and [dependency tree](docs/DEPENDENCIES.txt). Sintonauta's own client code is AGPL-3.0-only.
+AndroidX Activity 1.10.1, WebKit 1.13.0, AndroidX Media 1.7.0 and Media3 ExoPlayer/HLS 1.6.1 are provided by Google and the Android Open Source Project. See the [Apache 2.0 license](radio-app/assets/vendor/Apache-2.0.txt) and [dependency tree](docs/DEPENDENCIES.txt). Sintonauta's own client code is AGPL-3.0-only.
 
 ## hls.js 1.6.13 · Apache-2.0
 
@@ -75,3 +75,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+

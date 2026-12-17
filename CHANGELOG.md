@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 · December 17, 2026
+
+- **Android Auto preview (Android 1.0.3, version code 7).** Browse personal stations, subscribed podcasts, the last unfinished episode and Listen later in the car media interface. Native seek/pause/resume and sequential queue playback. Source policy and consent remain in force. Progress and opted-in listening time are synchronized to the instance; pending intervals are in memory. Device playback and browsing were validated with the DEV3 desktop head unit; real-vehicle testing and Google Play review are not claimed. Sideloaded media apps may require Android Auto developer settings.
+- No database or catalog rebuild. Existing Android update notices and authenticated source downloads remain in place.
+
 ## 1.3.0 · December 16, 2026
 
 - **More personal listening statistics.** Open **Mis estadísticas** from Home for listening time, active days, streaks, completed episodes, daily trends, a calendar, hourly activity, rankings, known podcast categories, individual podcast statistics and CSV export. Comparisons are shown only when there is enough coverage; older hourly patterns are not inferred.
@@ -56,3 +61,4 @@ First release in this repository. The web interface remains in Spanish. The Andr
 - Provide web source downloads and support authenticated Android package and source downloads. Each operator configures and signs the Android app for their own domain.
 
 See the [installation guide](docs/INSTALLATION.md), [operator guide](OPERATOR.md) and [maintenance guide](docs/MAINTENANCE.md).
+

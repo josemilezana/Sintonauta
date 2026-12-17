@@ -18,17 +18,17 @@ android {
         buildConfigField 'String', 'SITE_HOST', '"'+(siteHost ?: 'example.invalid')+'"'
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName '1.0.2'
+        versionCode 7
+        versionName '1.0.3'
     }
     flavorDimensions += 'edition'
     productFlavors {
         oficial { dimension 'edition'; resValue 'string', 'app_name', 'Sintonauta' }
         prueba {
             dimension 'edition'
-            applicationIdSuffix '.dev102'
+            applicationIdSuffix '.dev103'
             versionNameSuffix '-prueba'
-            resValue 'string', 'app_name', 'Sintonauta DEV 1.0.2'
+            resValue 'string', 'app_name', 'Sintonauta DEV 1.0.3'
         }
     }
     buildTypes {
@@ -44,6 +44,9 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.6.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.6.1'
     implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.media:media:1.7.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }
 tasks.named('preBuild').configure {
     doFirst {

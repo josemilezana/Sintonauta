@@ -31,6 +31,8 @@ public final class PodcastService extends Service {
         String id,title,show,url;
         long bytes, sleep;
         boolean local;
+        CarCatalog.Selection car;
+        CarSync sync;
         final EpisodePlan state=new EpisodePlan();
         final ListeningClock listening=new ListeningClock();
     }
@@ -50,13 +52,37 @@ public final class PodcastService extends Service {
     static boolean nextAllowed(String id){
         return owns(id) && current.track.state.canAdvance(now());
     }
+    static boolean carActive(){return pending!=null&&pending.car!=null||current!=null&&current.track!=null&&current.track.car!=null;}
+    static boolean carMatches(String id){return id!=null&&owns(id)&&current.track.car!=null;}
+    static void cancelCar(){
+        if(pending!=null&&pending.car!=null)pending=null;
+        if(current!=null&&current.track!=null&&current.track.car!=null)current.finish("stopped");
+    }
+    static void carPause(){
+        if(pending!=null&&pending.car!=null){pending.state.reason="P2";pending.state.pause(now());}
+        if(current!=null&&current.track!=null&&current.track.car!=null)current.pauseFor("P2");
+    }
+    static void carResume(){
+        if(pending!=null&&pending.car!=null)pending.state.resume();
+        if(current!=null&&current.track!=null&&current.track.car!=null)current.resumeEpisode();
+    }
+    static void carSeek(long ms,boolean relative){
+        if(current!=null&&current.track!=null&&current.track.car!=null)
+            current.jump(relative?current.track.state.at+ms:ms);
+    }
     static void start(Context c,Track t){
+        if(t.car!=null)RadioService.stopRadioForCarPodcast();else RadioService.cancelForPodcast();
+        pending=null;
         if(current!=null && current.track!=null){current.open(t);return;}
         pending=t;
         Intent launch=new Intent(c,PodcastService.class).putExtra("request",t.id);
         try{
             if(Build.VERSION.SDK_INT>=26)c.startForegroundService(launch);else c.startService(launch);
         } catch(RuntimeException e){pending=null;notifyPage(t,"error");}
+    }
+    static void cancelForRadio(){
+        pending=null;
+        if(current!=null && current.track!=null)current.finish("stopped");
     }
     static void cancel(String id){
         if(pending!=null && pending.id.equals(id))pending=null;
@@ -82,6 +108,21 @@ public final class PodcastService extends Service {
     private Track track;
     private MediaSession media;
     private EpisodeAudio audio;
+    // Keep the browser/session alive while car audio is in the foreground,
+    // even if the head unit disconnects. No exported binder is used here.
+    private boolean browserBound;
+    private final ServiceConnection carConnection=new ServiceConnection(){
+        @Override public void onServiceConnected(ComponentName name,IBinder binder){if(track!=null&&track.car!=null)report("sync");}
+        @Override public void onServiceDisconnected(ComponentName name){if(track!=null&&track.car!=null){lastLabel=null;report("sync");}}
+    };
+    private void holdBrowser(){
+        if(browserBound)return;
+        try{browserBound=bindService(new Intent(this,RadioService.class).setAction("android.media.browse.MediaBrowserService"),carConnection,Context.BIND_AUTO_CREATE);}
+        catch(RuntimeException ignored){}
+    }
+    private void releaseBrowser(){
+        if(browserBound){browserBound=false;try{unbindService(carConnection);}catch(RuntimeException ignored){}}
+    }
     private final BroadcastReceiver unplugged=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
             if(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())
@@ -135,11 +176,17 @@ public final class PodcastService extends Service {
         return START_NOT_STICKY;
     }
     private void open(Track t){
-        clear();current=this;track=t;
+        capture();clear(t.car!=null);current=this;track=t;
+        if(t.car!=null){
+            holdBrowser();
+            t.sync=new CarSync(this,t.car,()->{if(track==t)finish("stopped");});
+        }
         t.state.sleep(now(),t.sleep);
         try{
             lastLabel=null;metadataLength=Long.MIN_VALUE;buffering=true;ready=false;
-            report("opening");media.setActive(true);prepare();schedule();
+            report("opening");
+            if(t.car==null||RadioService.carToken()==null)media.setActive(true);
+            prepare();schedule();
         }catch(RuntimeException e){finish("error");}
     }
     private CompletableFuture<byte[]> read(Track source,long offset,int count){
@@ -286,7 +333,9 @@ public final class PodcastService extends Service {
     private void ended(){
         if(track==null || track.state.ended || track.state.paused)return;
         if(track.state.expired(now())){tick();return;}
-        capture();track.state.end(now());audio.release();release();report("ended");schedule();
+        capture();track.state.end(now());audio.release();release();report("ended");
+        if(track.car!=null)RadioService.carPodcastEnded(track.id);
+        schedule();
     }
     private void tick(){
         if(track==null)return;
@@ -298,7 +347,7 @@ public final class PodcastService extends Service {
         }else if(!p.ended && !p.paused){
             if(stableSince>0 && now()-stableSince>=15000)p.attempts=0;
             report("time");
-        }
+        }else if(track.car!=null&&!p.ended)report("time");
         schedule();
     }
     private void schedule(){
@@ -307,6 +356,7 @@ public final class PodcastService extends Service {
         EpisodePlan p=track.state;
         long ms=p.idleUntil!=0?p.idleUntil-now():1000;
         if(!p.ended && p.deadline>0)ms=Math.min(ms,p.deadline-now());
+        if(track.car!=null&&!p.ended)ms=Math.min(ms,30000);
         ui.postDelayed(timer,Math.max(1,ms));
     }
     private PendingIntent action(String action,int request){
@@ -336,6 +386,19 @@ public final class PodcastService extends Service {
                   PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD)
             .addCustomAction(STOP,"Detener",R.drawable.ic_stop)
             .setState(state,p.at,playing?p.speed:0).build());
+        MediaSession.Token noticeToken=media.getSessionToken();
+        if(track.car!=null){
+            RadioService.carPodcastUpdate(track.id,track.car,p,state);
+            MediaSession.Token carToken=RadioService.carToken();
+            if(carToken!=null){noticeToken=carToken;media.setActive(false);}
+            else media.setActive(true);
+            if(track.sync!=null){
+                long total=track.listening.sample(now(),playing);
+                boolean force="ended".equals(event)||"seeked".equals(event)||(p.paused&&!phase.equals(lastLabel))||"sleep".equals(event);
+                if(p.ended)track.sync.close(total,p.at,p.duration,ready,true);
+                else track.sync.sample(total,p.at,p.duration,ready,false,force);
+            }
+        }
         if(!phase.equals(lastLabel)){
             lastLabel=phase;
             PendingIntent show=PendingIntent.getActivity(this,2,new Intent(this,RadioActivity.class)
@@ -348,7 +411,7 @@ public final class PodcastService extends Service {
                  .addAction(p.paused?android.R.drawable.ic_media_play:android.R.drawable.ic_media_pause,
                         p.paused?"Reproducir":"Pausar",action(p.paused?PLAY:PAUSE,p.paused?25:26))
                  .addAction(R.drawable.ic_stop,"Detener",stop)
-                 .setStyle(new Notification.MediaStyle().setMediaSession(media.getSessionToken()).setShowActionsInCompactView(0,1)).build();
+                 .setStyle(new Notification.MediaStyle().setMediaSession(noticeToken).setShowActionsInCompactView(0,1)).build();
             if(!published){startForeground(NOTICE,n);published=true;}
             else getSystemService(NotificationManager.class).notify(NOTICE,n);
         }
@@ -359,9 +422,14 @@ public final class PodcastService extends Service {
         ExoPlayer old=player;player=null;
         if(old!=null)old.release();
     }
-    private void clear(){
+    private void clear(){clear(false);}
+    private void clear(boolean keepBrowser){
         ui.removeCallbacks(timer);ui.removeCallbacks(reconnect);
-        meter(false,true);track=null;audio.release();release();
+        if(track!=null&&track.car!=null){
+            if(track.sync!=null)track.sync.close(track.listening.sample(now(),false),track.state.at,track.state.duration,ready,track.state.ended);
+            RadioService.carPodcastStopped(track.id);
+        }
+        meter(false,true);track=null;audio.release();release();if(!keepBrowser)releaseBrowser();
     }
     private void finish(String reason){
         capture();Track old=track;clear();
@@ -370,9 +438,9 @@ public final class PodcastService extends Service {
         if(published){stopForeground(STOP_FOREGROUND_REMOVE);published=false;}
         notifyPage(old,reason);stopSelf();
     }
-    @Override public void onTaskRemoved(Intent i){finish("stopped");}
+    @Override public void onTaskRemoved(Intent i){if(track==null||track.car==null)finish("stopped");}
     @Override public void onDestroy(){
-        Track old=track;clear();if(current==this)current=null;
+        capture();Track old=track;clear();if(current==this)current=null;
         unregisterReceiver(unplugged);media.release();notifyPage(old,"stopped");super.onDestroy();
     }
 }

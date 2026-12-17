@@ -1,6 +1,6 @@
 <section id="home-panel" aria-label="Inicio"<?=$section==='home'?'':' hidden'?>>
   <div class="sn-home-heading">
-    <h1 class="sn-home-brand"><img src="assets/icon.svg?v=1.0.4" width="31" height="31" alt=""><span>Sintonauta</span><small class="sn-home-version">v1.3.0</small></h1>
+    <h1 class="sn-home-brand"><img src="assets/icon.svg?v=1.0.4" width="31" height="31" alt=""><span>Sintonauta</span><small class="sn-home-version">v1.3.1</small></h1>
     <div class="sn-home-header-actions"><button type="button" class="sn-home-customize" id="home-customize" title="Personalizar Inicio" aria-label="Personalizar Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg></button><button type="button" class="sn-home-customize sn-home-logout" id="home-logout" title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5.75A1.75 1.75 0 0 0 4 5.75v12.5C4 19.22 4.78 20 5.75 20H10M9 12h11m-4.5-4.5L20 12l-4.5 4.5"/></svg></button></div>
   </div>
   <?php require __DIR__.'/home-install.php'; if($snApkAvailable): ?>
@@ -24,3 +24,4 @@
   </dialog>
 </section>
 <script type="application/json" id="home-data"><?=json_encode(sn_home_data($user),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE)?></script>
+

@@ -12,15 +12,15 @@ The web app is in Spanish. This guide describes controls in English and retains 
 
 ## Verify the release ZIP
 
-The packaged 1.3.0 release displays web version 1.3.0. For a modified service, audit the checkout and generate its matching source archive using `tools/fuentes.py`; do not reuse an older archive.
+The packaged 1.3.1 release displays web version 1.3.1. For a modified service, audit the checkout and generate its matching source archive using `tools/fuentes.py`; do not reuse an older archive.
 
-For the [source ZIP attached to v1.3.0](https://github.com/josemilezana/Sintonauta/releases/download/v1.3.0/Sintonauta-1.3.0-source.zip), run this command in the download directory on macOS or Linux.
+For the [source ZIP attached to v1.3.1](https://github.com/josemilezana/Sintonauta/releases/download/v1.3.1/Sintonauta-1.3.1-source.zip), run this command in the download directory on macOS or Linux.
 
 ```sh
-shasum -a 256 Sintonauta-1.3.0-source.zip
+shasum -a 256 Sintonauta-1.3.1-source.zip
 ```
 
-Compare the digest to the checksum in the [release notes](https://github.com/josemilezana/Sintonauta/releases/tag/v1.3.0). GitHub builds its automatic archives separately. This checksum applies only to the named ZIP.
+Compare the digest to the checksum in the [release notes](https://github.com/josemilezana/Sintonauta/releases/tag/v1.3.1). GitHub builds its automatic archives separately. This checksum applies only to the named ZIP.
 
 ## Install
 
@@ -136,6 +136,7 @@ The app does not schedule purges. If your retention policy allows it, the tool c
 
 Receive requests privately and verify identity proportionately. Review the account, permissions, identifiers, preferences, stations, library, presence, invitations, recovery, mail, logs and related backups. Check device storage separately. Deactivating an account retains its data. Protect other listeners, shared catalogs and the sole administrator. Record the outcome and avoid restoring erased records from backups. This release offers contact and invitation review. Account erasure requires operator action.
 
-## Android 1.0.2 update
+## Android 1.0.3 update
 
-For a modified checkout, audit and build a matching ZIP with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.3.0-source.zip"`. The unmodified release archive is not the matching source for a modified service. Preserve the existing catalog and private configuration. Android 1.0.2 is unchanged in this web release; retain the existing verified official APK, matching Android source and release metadata. Verify authenticated downloads and the update notice; do not publish the DEV or unsigned APK.
+For a modified checkout, audit and build a matching ZIP with `python3 -B tools/fuentes.py "$HOME/Sintonauta-1.3.1-source.zip"`. The unmodified release archive is not the matching source for a modified service. Preserve the existing catalog and private configuration. Android 1.0.3 adds the Android Auto preview. Verify signing identity, install the matching APK and source together, and test car playback on the updated web endpoint. Verify authenticated downloads and the update notice; do not publish the DEV or unsigned APK.
+
