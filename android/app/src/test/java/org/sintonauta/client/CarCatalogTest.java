@@ -25,6 +25,12 @@ public class CarCatalogTest {
         assertTrue(item.episode());assertTrue(item.playable());assertTrue(item.queue);
         assertEquals(123,item.position);assertEquals("car-episode:pi-"+E+":"+E+":1:"+L,item.mediaId());
     }
+    @Test public void hoursAreAssignedOnlyForUnambiguousIntervals() {
+        assertEquals(2,CarSync.hour(7200000,7210000,10000));
+        assertEquals(-1,CarSync.hour(7199000,7201000,2000));
+        assertEquals(-1,CarSync.hour(7200000,7201000,10000));
+        assertEquals(-1,CarSync.hour(7200000,7330000,1000));
+    }
     @Test public void httpsAndBounds() throws Exception {
         assertTrue(CarCatalog.safeHttps("https://dts.podtrac.com/redirect.mp3/archive.org/foo.mp3"));
         for(String url:new String[]{"http://radio.example/a","https://127.0.0.1/a","https://secret@radio.example/a","https://host.local/a","https://host.example/a#secret"})

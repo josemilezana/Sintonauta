@@ -163,7 +163,8 @@ try {
                     foreach(car_station_rows($u) as $row)if($row['id']===$id){$r=$row;break;}
                 }else{
                     $show=car_id($_GET['show']??null);$id=car_id($_GET['episode']??null);
-                    $page=car_int($_GET['page']??1,1,5000);$list=(string)($_GET['list']??'');
+                    $page=car_int($_GET['page']??1,1,5000);$list=$_GET['list']??'';
+                    if(!is_string($list)||($list!==''&&!preg_match('/^[a-f0-9]{24}$/D',$list)))sn_fail('Lista no válida.');
                     if(($_GET['next']??'')==='1'&&$list!==''){
                         $after=false;
                         foreach(car_queue($u) as $row){
@@ -180,7 +181,7 @@ try {
                     }
                 }
                 if(!$r)sn_fail('El contenido ya no está disponible.',404);
-                $out=['item'=>$r,'context'=>$context];break;
+                $context['clock']=(int)(microtime(true)*1000);$out=['item'=>$r,'context'=>$context];break;
         }
     }
     echo json_encode($out,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
