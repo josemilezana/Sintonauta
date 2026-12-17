@@ -1,0 +1,4 @@
+Android SDK Build Tools 36.0.0: apksigner.jar
+Copyright The Android Open Source Project.
+Apache License 2.0 (see Apache-2.0.txt).
+Upstream: https://android.googlesource.com/platform/tools/apksig/
