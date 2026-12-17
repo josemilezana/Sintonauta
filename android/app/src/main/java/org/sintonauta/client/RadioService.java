@@ -4,6 +4,8 @@ package org.sintonauta.client;
 import android.app.*;
 import android.content.*;
 import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
+import android.util.Log;
 import android.content.pm.PackageManager;
 import android.support.v4.media.MediaBrowserCompat;
 import android.support.v4.media.MediaDescriptionCompat;
@@ -81,7 +83,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
     static void invalidateCar(){
         RadioService b=browser;
         if(b!=null){
-            b.authGeneration++;b.clearCarSelection();
+            b.authGeneration++;b.clearArtwork();b.clearCarSelection();
             b.notifyChildrenChanged(CarDial.ROOT);b.notifyChildrenChanged(CarDial.RADIO);
             b.notifyChildrenChanged(CarCatalog.SHOWS);b.notifyChildrenChanged(CarCatalog.RESUME);b.notifyChildrenChanged(CarCatalog.QUEUE);
         }
@@ -159,6 +161,48 @@ public final class RadioService extends MediaBrowserServiceCompat {
     private final Handler browseUi=new Handler(Looper.getMainLooper());
     private final ExecutorService catalog=new ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,
         new ArrayBlockingQueue<>(4));
+    private final ExecutorService artworkJobs=new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(4));
+    private final LinkedHashMap<String,Bitmap> artCache=new LinkedHashMap<>();
+    private final Set<String> artInFlight=new HashSet<>();
+    private final LinkedHashSet<String> artAttempted=new LinkedHashSet<>();
+    private CarDial.Request artSession;
+    private void clearArtwork(){artCache.clear();artAttempted.clear();artInFlight.clear();artSession=null;}
+    private void alignArtwork(CarDial.Request request){
+        if(artSession==null||!artSession.url.equals(request.url)||!artSession.cookie.equals(request.cookie)){
+            clearArtwork();artSession=request;
+        }
+    }
+    private void setCachedArt(CarCatalog.Item item){
+        if(artSession!=null&&CarDial.sameSession(this,artSession))item.image=artCache.get(item.logo);
+    }
+    private void loadArtwork(String parent,List<CarCatalog.Item> rows){
+        final CarDial.Request request;
+        try{request=CarDial.request(this);}catch(CarDial.Failure e){return;}
+        alignArtwork(request);
+        final CarDial.Request owner=artSession;
+        final List<CarCatalog.Item> missing=new ArrayList<>();
+        for(CarCatalog.Item row:rows){
+            if(row.logo.isEmpty()||artAttempted.contains(row.logo)||!artInFlight.add(row.logo))continue;
+            missing.add(row);
+        }
+        if(missing.isEmpty())return;
+        try{
+            artworkJobs.execute(()->{
+                CarCatalog.artwork(request,missing);
+                browseUi.post(()->{
+                    if(destroyed||artSession!=owner||!CarDial.sameSession(this,request))return;
+                    boolean changed=false;
+                    for(CarCatalog.Item row:missing){
+                        artInFlight.remove(row.logo);artAttempted.add(row.logo);
+                        if(row.image!=null){artCache.put(row.logo,row.image);changed=true;}
+                    }
+                    while(artCache.size()>256)artCache.remove(artCache.keySet().iterator().next());
+                    while(artAttempted.size()>512)artAttempted.remove(artAttempted.iterator().next());
+                    if(changed)notifyChildrenChanged(parent);
+                });
+            });
+        }catch(RejectedExecutionException e){for(CarCatalog.Item row:missing)artInFlight.remove(row.logo);}
+    }
     private int authGeneration,carGeneration;
     private boolean destroyed;
     private String lastCar;
@@ -208,13 +252,13 @@ public final class RadioService extends MediaBrowserServiceCompat {
         final CarDial.Request request;
         final int generation=authGeneration;
         try{request=CarDial.request(this);}
-        catch(CarDial.Failure e){error.accept(e.getMessage());return;}
+        catch(CarDial.Failure e){Log.w("SintonautaAuto","Catalogue request not ready");error.accept(e.getMessage());return;}
         try{
             catalog.execute(()->{
                 T rows=null;String problem=null;
                 try{rows=loader.run(request);}
-                catch(CarDial.Failure e){problem=e.getMessage();}
-                catch(Exception e){problem="No se pudo consultar Sintonauta. Reintenta.";}
+                catch(CarDial.Failure e){Log.w("SintonautaAuto","Catalogue HTTP/session failure");problem=e.getMessage();}
+                catch(Exception e){Log.w("SintonautaAuto","Catalogue failure: "+e.getClass().getSimpleName());problem="No se pudo consultar Sintonauta. Reintenta.";}
                 final T loaded=rows;final String message=problem;
                 browseUi.post(()->{
                     if(destroyed||generation!=authGeneration||!CarDial.sameSession(this,request)){
@@ -259,15 +303,17 @@ public final class RadioService extends MediaBrowserServiceCompat {
         result.detach();
         loadCar(request->CarCatalog.page(request,requestQuery),rows->{
             List<MediaBrowserCompat.MediaItem> items=new ArrayList<>();
-            for(CarCatalog.Item row:rows.items)if(showFolders||row.playable())items.add(item(row,showFolders));
+            for(CarCatalog.Item row:rows.items)if(showFolders||row.playable()){setCachedArt(row);items.add(item(row,showFolders));}
             if(rows.next>currentOffset&&rows.next<=5000&&rows.next%CarCatalog.PAGE==0)
                 items.add(folder(root+(episodeFolder?":"+currentPage:"")+":"+rows.next,"Ver más"));
             else if(episodeFolder&&rows.nextPage>currentPage&&rows.nextPage<=5000)
                 items.add(folder(root+":"+rows.nextPage+":0","Episodios anteriores"));
             if(items.isEmpty())items.add(folder("car-empty","No hay contenido disponible"));
             result.sendResult(items);
+            Log.i("SintonautaAuto","Browse delivered "+items.size()+" rows");
+            // Optional images never delay Android Auto's browse result.
+            loadArtwork(parent,rows.items);
         },message->{
-            if(!destroyed)carError(message);
             result.sendResult(Collections.singletonList(folder("car-empty",message)));
         });
     }
@@ -282,7 +328,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
         final int selection=++carGeneration;
         loadCar(request->CarCatalog.select(request,query),selected->{
             if(destroyed||selection!=carGeneration||next&&!PodcastService.carMatches(fromJob))return;
-            CarCatalog.Item row=selected.item;
+            CarCatalog.Item row=selected.item;setCachedArt(row);
             String job="car-"+UUID.randomUUID();
             if(row.episode()){
                 lastCar=null;PodcastService.Track track=new PodcastService.Track();
@@ -508,7 +554,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
     }
     @Override public void onTaskRemoved(Intent i){if(!carJob(id))finishRadio("stopped");}
     @Override public void onDestroy(){
-        destroyed=true;authGeneration++;carGeneration++;catalog.shutdownNow();
+        destroyed=true;authGeneration++;carGeneration++;catalog.shutdownNow();artworkJobs.shutdownNow();clearArtwork();
         if(browser==this)browser=null;
         String old=id;meter(false,true);clean();media.release();send(old,"stopped");super.onDestroy();
     }

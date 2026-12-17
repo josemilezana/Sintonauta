@@ -26,9 +26,9 @@ android {
         oficial { dimension 'edition'; resValue 'string', 'app_name', 'Sintonauta' }
         prueba {
             dimension 'edition'
-            applicationIdSuffix '.dev103b'
-            versionNameSuffix '-auto-dev2'
-            resValue 'string', 'app_name', 'Sintonauta Auto DEV2'
+            applicationIdSuffix '.dev103c'
+            versionNameSuffix '-auto-dev3'
+            resValue 'string', 'app_name', 'Sintonauta Auto DEV3'
         }
     }
     buildTypes {

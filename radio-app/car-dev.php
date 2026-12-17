@@ -13,7 +13,12 @@ if(!is_string($op)||!in_array($op,['stations','shows','episodes','resume','queue
     || array_diff(array_keys($_POST),['csrf','epoch','cleared','policy','ivoox','batch','point'])) {
     http_response_code(400);echo '{"error":"Solicitud no válida."}';exit;
 }
+// The common authentication dispatcher must treat this as an API request,
+// not a login form POST. The marker is internal (the public query whitelist
+// above rejects incoming directory/account/action parameters).
+$_GET['directory']='car-dev';
 require __DIR__.'/includes/auth.php';
+unset($_GET['directory']);
 if(!$access||$guest||$showGate){http_response_code(401);echo '{"error":"Inicia sesión en Sintonauta desde el móvil."}';exit;}
 require_once __DIR__.'/includes/podcast-library.php';
 
@@ -139,7 +144,7 @@ try {
         if(isset($_POST['point']))radio_save_listening_point($_POST['point']);
         $out=['ok'=>true,'tracking'=>$context['tracking'],'epoch'=>$context['epoch']];
     }else{
-        $context=car_context($u);
+        $context=$op==='select'?car_context($u):null;
         session_write_close();
         $offset=car_int($_GET['offset']??0,0,5000);
         switch($op){
@@ -185,4 +190,7 @@ try {
         }
     }
     echo json_encode($out,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
-}catch(Throwable $err){radio_json_error($err);}
+}catch(Throwable $err){
+    if(!$err instanceof RadioAccountError)error_log('Sintonauta Auto: '.$op.' '.get_class($err).' '.basename($err->getFile()).':'.$err->getLine());
+    radio_json_error($err);
+}

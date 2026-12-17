@@ -9,6 +9,9 @@ file_put_contents($target.'/stations.php','<?php return [];');
 file_put_contents($target.'/includes/podcast-library.php','<?php');
 file_put_contents($target.'/includes/auth.php',<<<'FIX'
 <?php
+// Model the real auth.php dispatch gate: without the internal API marker,
+ // a POST from an authenticated account is rejected as a second login.
+if(($_GET['directory']??'')!=='car-dev')throw new RuntimeException('API routing marker missing');
 class RadioAccountError extends RuntimeException {}
 function sn_fail($m,$n=400){throw new RadioAccountError($m,$n);}
 function radio_json_error($e){echo json_encode(['error'=>$e->getMessage(),'status'=>$e->getCode()]);exit;}

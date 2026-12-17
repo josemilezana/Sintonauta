@@ -76,19 +76,19 @@ jobs:
           apk=android/app/build/outputs/apk/prueba/debug/app-prueba-debug.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/aapt" dump badging "$apk" > /tmp/auto-badging.txt
-          grep -F "package: name='org.sintonauta.autotest.dev103b' versionCode='7' versionName='1.0.3-auto-dev2'" /tmp/auto-badging.txt
+          grep -F "package: name='org.sintonauta.autotest.dev103c' versionCode='7' versionName='1.0.3-auto-dev3'" /tmp/auto-badging.txt
           "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/auto-manifest.txt
           grep -F 'com.google.android.gms.car.application' /tmp/auto-manifest.txt
           grep -F 'android.media.browse.MediaBrowserService' /tmp/auto-manifest.txt
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           mkdir -p result
-          cp "$apk" result/Sintonauta-AUTO-DEV-1.0.3-dev2.apk
+          cp "$apk" result/Sintonauta-AUTO-DEV-1.0.3-dev3.apk
           cp radio-app/car-dev.php result/car-dev.php
-          cp android/tools/instalar_auto_dev2.sh result/instalar_auto_dev2.sh
-          (cd result && sha256sum Sintonauta-AUTO-DEV-1.0.3-dev2.apk car-dev.php instalar_auto_dev2.sh > SHA256SUMS)
+          cp android/tools/instalar_auto_dev3.sh result/instalar_auto_dev3.sh
+          (cd result && sha256sum Sintonauta-AUTO-DEV-1.0.3-dev3.apk car-dev.php instalar_auto_dev3.sh > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Sintonauta-AUTO-DEV-1.0.3-dev2
+          name: Sintonauta-AUTO-DEV-1.0.3-dev3
           path: result/
           if-no-files-found: error
           retention-days: 7

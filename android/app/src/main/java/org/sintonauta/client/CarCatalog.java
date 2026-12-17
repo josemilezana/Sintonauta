@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.SystemClock;
+import android.util.Log;
 import org.json.*;
 import java.io.*;
 import java.net.*;
@@ -62,7 +63,11 @@ final class CarCatalog {
         Page(JSONObject j) throws JSONException {
             JSONArray a=j.getJSONArray("items");
             if(a.length()>PAGE)throw new JSONException("Invalid page size");
-            for(int i=0;i<a.length();i++)items.add(new Item(a.getJSONObject(i)));
+            for(int i=0;i<a.length();i++){
+                try{items.add(new Item(a.getJSONObject(i)));}catch(JSONException bad){/* A malformed row is not a broken catalogue. */}
+            }
+            
+            if(a.length()>0&&items.isEmpty())throw new JSONException("No valid catalogue rows");
             next=j.optInt("next",-1);nextPage=j.optInt("nextPage",-1);
         }
     }
@@ -94,6 +99,9 @@ final class CarCatalog {
                 try(OutputStream out=c.getOutputStream()){out.write(bytes);}
             }
             int status=c.getResponseCode();
+            // The operation name and status are sufficient; never log URLs,
+            // query identifiers, cookies, response bodies or account data.
+            Log.i("SintonautaAuto","HTTP "+query.split("&",2)[0]+" "+status);
             if(status==401||status==403||status==409||status==302||status==303)
                 throw new CarDial.Failure("La sesión o las preferencias han cambiado. Abre Sintonauta.",true);
             if(status==404)throw new CarDial.Failure("Contenido o módulo Auto no disponible. Revisa Sintonauta.",false);
@@ -111,10 +119,10 @@ final class CarCatalog {
         }
     }
     static Page page(CarDial.Request request,String query) throws IOException,JSONException {
-        Page result=new Page(json(request,query,null));artwork(request,result.items);return result;
+        return new Page(json(request,query,null));
     }
     static Selection select(CarDial.Request request,String query) throws IOException,JSONException {
-        Selection result=new Selection(json(request,query,null),request);artwork(request,Collections.singletonList(result.item));return result;
+        return new Selection(json(request,query,null),request);
     }
     // Android Auto only: use bounded small bitmaps (not Automotive OS);
     // never attach account cookies to a third-party artwork host.
