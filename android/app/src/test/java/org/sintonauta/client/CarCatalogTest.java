@@ -17,6 +17,21 @@ public class CarCatalogTest {
         assertNull(CarCatalog.queryFor("car-episode:show:"+E+":1:",true));
         assertNull(CarCatalog.queryFor("https://example.com/audio",false));
     }
+    @Test public void remoteControlStepsValidateMediaIds() {
+        assertEquals("op=select&station=rne1&step=prev",CarCatalog.stepQuery("car-station:rne1",false));
+        assertNull(CarCatalog.stepQuery("car-station:rne1&step=next",true));
+        String id="car-episode:pi-"+E+":"+E+":1:"+L;
+        assertTrue(CarCatalog.stepQuery(id,false).endsWith("&step=prev"));
+        assertNull(CarCatalog.stepQuery("car-episode:show:"+E+":1:",true));
+    }
+    @Test public void retryPolicyIsBounded() {
+        assertEquals(3000,CarRetryPolicy.delay(1));
+        assertEquals(10000,CarRetryPolicy.delay(2));
+        assertEquals(90000,CarRetryPolicy.delay(1000));
+        assertFalse(CarRetryPolicy.expired(1799999,0));
+        assertTrue(CarRetryPolicy.expired(1800000,0));
+        assertEquals(12,CarRetryPolicy.MAX_CLOSED);
+    }
     @Test public void podcastIdentityAndResumeAreSourceScoped() throws Exception {
         JSONObject row=new JSONObject().put("id",E).put("show","pi-"+E).put("title","Episode")
             .put("name","Show").put("url","https://publisher.example/track.mp3").put("position",123)

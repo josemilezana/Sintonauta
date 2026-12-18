@@ -18,17 +18,17 @@ android {
         buildConfigField 'String', 'SITE_HOST', '"'+(siteHost ?: 'example.invalid')+'"'
         minSdk 24
         targetSdk 36
-        versionCode 7
-        versionName '1.0.3'
+        versionCode 8
+        versionName '1.0.4'
     }
     flavorDimensions += 'edition'
     productFlavors {
         oficial { dimension 'edition'; resValue 'string', 'app_name', 'Sintonauta' }
         prueba {
             dimension 'edition'
-            applicationIdSuffix '.dev103'
-            versionNameSuffix '-prueba'
-            resValue 'string', 'app_name', 'Sintonauta DEV 1.0.3'
+            applicationIdSuffix '.dev104a'
+            versionNameSuffix '-auto-dev1'
+            resValue 'string', 'app_name', 'Sintonauta AUTO DEV 1.0.4'
         }
     }
     buildTypes {

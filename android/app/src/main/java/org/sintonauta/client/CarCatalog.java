@@ -16,7 +16,7 @@ import javax.net.ssl.HttpsURLConnection;
 
 /** Authenticated car catalogue. All selections are resolved again on the authenticated server. */
 final class CarCatalog {
-    static final String SHOWS="car-shows", SHOW="car-show:", RESUME="car-resume", QUEUE="car-queue", EPISODE="car-episode:";
+    static final String SHOWS="car-shows", SHOW="car-show:", RESUME="car-resume", QUEUE="car-queue", NEWS="car-news", QUICK="car-quick", FAVORITES="car-favorites", HABITUAL="car-habitual", EPISODE="car-episode:";
     static final int PAGE=25;
     static final class Item {
         final String id,title,subtitle,name,show,list,url,type,logo;
@@ -58,8 +58,22 @@ final class CarCatalog {
             Integer.parseInt(parts[2])>5000||(!parts[3].isEmpty()&&!parts[3].matches("[a-f0-9]{24}"))||next&&parts[3].isEmpty())return null;
         return "op=select&show="+parts[0]+"&episode="+parts[1]+"&page="+parts[2]+"&list="+parts[3]+(next?"&next=1":"");
     }
+    static String stepQuery(String mediaId,boolean forward){
+        String q=queryFor(mediaId,false);
+        if(q==null||(!mediaId.startsWith(CarDial.STATION)&&mediaId.endsWith(":")))return null;
+        return q+"&step="+(forward?"next":"prev");
+    }
+    static String queryText(String q){
+        if(q==null)return "";
+        String text=label(q,180);
+        return text;
+    }
+    static Page search(CarDial.Request request,String q) throws IOException,JSONException {
+        String body="q="+URLEncoder.encode(queryText(q),"UTF-8");
+        return new Page(json(request,"op=search",body));
+    }
     static final class Page {
-        final List<Item> items=new ArrayList<>();final int next,nextPage;
+        final List<Item> items=new ArrayList<>();final int next,nextPage;final boolean direct;
         Page(JSONObject j) throws JSONException {
             JSONArray a=j.getJSONArray("items");
             if(a.length()>PAGE)throw new JSONException("Invalid page size");
@@ -68,7 +82,7 @@ final class CarCatalog {
             }
             
             if(a.length()>0&&items.isEmpty())throw new JSONException("No valid catalogue rows");
-            next=j.optInt("next",-1);nextPage=j.optInt("nextPage",-1);
+            next=j.optInt("next",-1);nextPage=j.optInt("nextPage",-1);direct=j.optBoolean("direct",false);
         }
     }
     static final class Selection {
@@ -89,7 +103,7 @@ final class CarCatalog {
     }
     static String base(CarDial.Request request){return request.url.substring(0,request.url.lastIndexOf('/')+1);}
     static JSONObject json(CarDial.Request request,String query,String body) throws IOException,JSONException {
-        HttpsURLConnection c=(HttpsURLConnection)new URL(base(request)+"car.php?"+query).openConnection();
+        HttpsURLConnection c=(HttpsURLConnection)new URL(base(request)+(BuildConfig.FLAVOR.equals("prueba")?"car-dev104.php":"car.php")+"?"+query).openConnection();
         try{
             c.setConnectTimeout(7000);c.setReadTimeout(26000);c.setUseCaches(false);c.setInstanceFollowRedirects(false);
             c.setRequestProperty("Accept","application/json");c.setRequestProperty("Cookie",request.cookie);
