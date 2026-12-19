@@ -1,0 +1,120 @@
+name: Official Android 1.0.4 build
+on:
+  push:
+    branches:
+      - android-auto-release-1.3.2
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/android-auto-release-1.3.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Select audited release source
+        run: |
+          cp release-kit/firmar.py release-kit/Apache-2.0.txt release-kit/AVISO_APKSIGNER.txt "$RUNNER_TEMP/"
+          git checkout --detach c7fbdfa1d04aebecb4e28f7d7eeb176f37dce695
+          python3 -B tools/auditar.py
+          python3 -B tools/fuentes.py "$RUNNER_TEMP/Sintonauta-1.3.2-source.zip"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK and verified Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' -print -quit 2>/dev/null || true)"
+          fi
+          if [ -z "$manager" ]; then
+            sdk="$RUNNER_TEMP/android-sdk"
+            mkdir -p "$sdk/cmdline-tools"
+            curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-cli.zip"
+            echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $RUNNER_TEMP/android-cli.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/android-cli.zip" -d "$sdk/cmdline-tools"
+            mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          set +o pipefail
+          yes | "$manager" --sdk_root="$sdk" --licenses > "$RUNNER_TEMP/sdk-licenses.log"
+          set -o pipefail
+          "$manager" --sdk_root="$sdk" "platforms;android-36" "build-tools;36.0.0"
+          curl --fail --location --retry 3 --proto '=https' --proto-redir '=https' -o "$RUNNER_TEMP/gradle.zip" https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+      - name: Check PHP bridge
+        run: |
+          php -l radio-app/car.php
+          php -l radio-app/index.php
+          php -l radio-app/includes/legal.php
+          php -l radio-app/includes/home-panel.php
+          php tests/car-test.php
+      - name: Native regression tests
+        working-directory: android
+        shell: bash
+        run: |
+          mkdir -p build/check
+          src=app/src/main/java/org/sintonauta/client
+          javac -d build/check "$src/LivePlan.java" "$src/EpisodePlan.java" "$src/EpisodeFocus.java" "$src/ListeningClock.java" tests/*Test.java
+          for test in LivePlanTest EpisodePlanTest EpisodeFocusTest ListeningClockTest; do
+            java -cp build/check "org.sintonauta.client.$test"
+          done
+      - name: Test and compile official unsigned APK
+        working-directory: android
+        shell: bash
+        run: |
+          # Alternate official Maven Central endpoint, as in the previous Android build.
+          sed -i "s@mavenCentral()@maven { url = uri('https://repo1.maven.org/maven2') }@g" settings.gradle
+          gradle --no-daemon --stacktrace -PsintonautaHost=radio.adnanda.es -PsintonautaId=es.adnanda.sintonauta :app:testOficialDebugUnitTest :app:assembleOficialRelease
+      - name: Verify official APK and package signing kit
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/oficial/release/app-oficial-release-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/aapt" dump badging "$apk" > /tmp/auto-badging.txt
+          grep -F "package: name='es.adnanda.sintonauta' versionCode='8' versionName='1.0.4'" /tmp/auto-badging.txt
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/auto-manifest.txt
+          grep -F 'com.google.android.gms.car.application' /tmp/auto-manifest.txt
+          grep -F 'android.media.browse.MediaBrowserService' /tmp/auto-manifest.txt
+          if "$tools/apksigner" verify "$apk"; then echo 'Unexpected signature'; exit 1; fi
+          mkdir -p result
+          cp "$apk" result/Sintonauta-1.0.4-unsigned.apk
+          cp "$tools/lib/apksigner.jar" result/
+          cp "$RUNNER_TEMP/firmar.py" "$RUNNER_TEMP/Apache-2.0.txt" "$RUNNER_TEMP/AVISO_APKSIGNER.txt" result/
+          cp "$RUNNER_TEMP/Sintonauta-1.3.2-source.zip" result/
+          python3 -B - <<'PYCODE'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          p=Path('result')
+          def sha(n):return hashlib.sha256((p/n).read_bytes()).hexdigest()
+          record=dict(source_commit='c7fbdfa1d04aebecb4e28f7d7eeb176f37dce695',version='1.0.4',version_code=8,host='radio.adnanda.es',package='es.adnanda.sintonauta',build_run=int(os.environ['GITHUB_RUN_ID']),unsigned_sha256=sha('Sintonauta-1.0.4-unsigned.apk'),apksigner_sha256=sha('apksigner.jar'),web_source_sha256=sha('Sintonauta-1.3.2-source.zip'))
+          with zipfile.ZipFile(p/'Sintonauta-1.3.2-source.zip') as src,zipfile.ZipFile(p/'fuentes.zip','w',zipfile.ZIP_DEFLATED) as out:
+              for n in src.namelist():
+                  rel=n.split('/',1)[1]
+                  if rel.startswith('android/') or rel in ('LICENSE','NOTICE.md','THIRD_PARTY_LICENSES.md','PRIVACY.md','docs/ANDROID-POM-LICENSES.json'):
+                      out.writestr('Sintonauta-Android/'+rel,src.read(n))
+              out.writestr('Sintonauta-Android/BUILD-RECORD.txt',json.dumps(record,indent=2)+'\n')
+          record['source_sha256']=sha('fuentes.zip')
+          (p/'BUILD-RECORD.json').write_text(json.dumps(record,indent=2)+'\n')
+          PYCODE
+          (cd result && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Sintonauta-1.3.2-Android-1.0.4
+          path: result/
+          if-no-files-found: error
+          retention-days: 7
