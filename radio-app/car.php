@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 declare(strict_types=1);
 // Authenticated Android Auto bridge.
-// No media proxy, new database, account fields or provider search.
+// Authenticated car catalogue, bounded cached news and voice search.
+// No new database, external search, account fields or media proxy.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $op=$_GET['op']??'';
 $method=$_SERVER['REQUEST_METHOD']??'';
-if(!is_string($op)||!in_array($op,['stations','shows','episodes','resume','queue','select','sync'],true)
-    || array_diff(array_keys($_GET),['op','show','episode','page','offset','list','station','next'])
-    || ($op==='sync'?$method!=='POST':$method!=='GET')
-    || array_diff(array_keys($_POST),['csrf','epoch','cleared','policy','ivoox','batch','point'])) {
+if(!is_string($op)||!in_array($op,['stations','shows','episodes','resume','queue','select','sync','news','favorites','habitual','search'],true)
+    || array_diff(array_keys($_GET),['op','show','episode','page','offset','list','station','next','step'])
+    || (in_array($op,['sync','search'],true)?$method!=='POST':$method!=='GET')
+    || array_diff(array_keys($_POST),$op==='search'?['q']:($op==='sync'?['csrf','epoch','cleared','policy','ivoox','batch','point']:[]))) {
     http_response_code(400);echo '{"error":"Solicitud no válida."}';exit;
 }
 // The common authentication dispatcher must treat this as an API request,
@@ -104,6 +105,121 @@ function car_queue(array $u):array {
     }
     return $out;
 }
+// Quick access: saved favourites and the listener's own recent daily radio totals.
+function car_favorites(array $u):array {
+    $rows=radio_podcast_library($u['id'],static fn(array &$state):array=>array_values($state['favorites']??[]));
+    $out=[];foreach($rows as $e){
+        $r=car_episode($e['show']??[],$e,$u,(int)($e['page']??1));
+        if($r)$out[]=$r;
+    }
+    return $out;
+}
+function car_habitual(array $u):array {
+    $h=sn_home_data($u);if(empty($h['tracking']))return [];
+    $rank=[];foreach($h['days']??[] as $d)foreach($d['stations']??[] as $id=>$n)
+        $rank[$id]=($rank[$id]??0)+max(0,(int)$n);
+    $rows=array_values(array_filter(car_station_rows($u),static fn($r)=>($rank[$r['id']]??0)>0));
+    usort($rows,static fn($a,$b)=>$rank[$b['id']]<=>$rank[$a['id']]?:strcmp($a['id'],$b['id']));
+    return array_slice($rows,0,12);
+}
+function car_resume_row(array $u):?array {
+    $p=$u['listening_point']??null;
+    if(!$p||!empty($p['finished'])||($p['position']??0)<=0)return null;
+    return car_pick($u,$p['show'],$p['episode'],(int)$p['page'],(string)($p['list']??''));
+}
+function car_cached_feed(array $s):?array {
+    // No network fetch on a catalogue-wide request. Limit reads and use the same
+    // per-source cache identity as the web renderer. MRR has its own page cache.
+    if(!car_show_allowed($s)||!preg_match('/^[A-Za-z0-9_-]{1,128}$/D',$s['id']))return null;
+    $file=$s['id']==='mrr-radio'?
+        sys_get_temp_dir().'/radioapp-mrr-v094-'.substr(hash('sha256',__DIR__.'/includes'),0,20).'/page-1.json':
+        podcast_cache_file($s);
+    if(!is_file($file)||is_link($file)||filesize($file)>16000000)return null;
+    $data=json_decode((string)@file_get_contents($file),true);
+    if(!is_array($data)||($data['format']??0)!==5||($data['show']['id']??'')!==$s['id']||
+        !is_array($data['episodes']??null)||($data['fetched']??0)<time()-7*86400||
+        !car_show_allowed($data['show']))return null;
+    // The cache can contain iVoox metadata discovered during RSS normalization.
+    // Re-check the current account and each episode before exposing it.
+    return $s['id']==='mrr-radio'?sn_filter($data,$s):sn_filter(podcast_ivoox_labels($data,$s),$data['show']);
+}
+function car_cached_rows(array $u,?string $only=null):array {
+    $rows=[];$catalog=podcast_user_catalog($u);$seen=[];$start=microtime(true);
+    foreach(($u['podcasts']??RADIO_DEFAULT_PODCASTS) as $id){
+        if($only!==null&&$id!==$only)continue;
+        if(isset($seen[$id]))continue;
+        if(count($seen)>=150||microtime(true)-$start>2.5)break;
+        $seen[$id]=true;$s=$catalog[$id]??null;
+        if(!$s||!car_show_allowed($s))continue;
+        $feed=car_cached_feed($s);if(!$feed)continue;
+        $fresh=[];$episodes=array_values(array_filter(array_slice($feed['episodes'],0,1000),
+            static fn($e)=>is_array($e)&&is_int($e['publishedAt']??null)&&$e['publishedAt']>0&&$e['publishedAt']<=time()));
+        usort($episodes,static fn($a,$b)=>$b['publishedAt']<=>$a['publishedAt']?:strcmp($a['id']??'',$b['id']??''));
+        foreach($episodes as $e){
+            if(count($fresh)>=24||microtime(true)-$start>2.5)break;
+            $r=car_episode($feed['show'],$e,$u);if($r)$fresh[]=$r;
+        }
+        foreach($fresh as $r)$rows[$r['show'].'|'.$r['id']]=$r;
+    }
+    $rows=array_values($rows);
+    usort($rows,static fn($a,$b)=>$b['publishedAt']<=>$a['publishedAt']?:strcmp($a['show'].'|'.$a['id'],$b['show'].'|'.$b['id']));
+    return $rows;
+}
+function car_normal(string $s):string {
+    $s=mb_strtolower($s,'UTF-8');
+    $s=strtr($s,['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n']);
+    return trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',$s)??'');
+}
+function car_query(string $q):array {
+    $q=car_normal($q);$q=preg_replace('/ en sintonauta$/','',$q);
+    $q=preg_replace('/^(?:pon|reproduce|escucha|quiero escuchar|play) +/','',$q);
+    $q=preg_replace('/^(?:el |the )?(?:ultimo episodio de|latest episode of|podcast de|podcast) +/','',$q);
+    $q=trim($q);$resume=in_array($q,['continuar','continua','continua mi podcast','seguir escuchando','resume','continuar escuchando'],true);
+    return [$q,$resume];
+}
+function car_score(string $query,string $candidate):int {
+    $candidate=car_normal($candidate);
+    if($query===''||$candidate==='')return 0;
+    if($query===$candidate)return 100;
+    if(strlen($query)>=3&&str_contains(' '.$candidate.' ',' '.$query.' '))return 65;
+    $words=explode(' ',$query);
+    if(strlen($query)>=4&&count($words)>1){foreach($words as $w)if(!str_contains(' '.$candidate.' ',' '.$w.' '))return 0;return 45;}
+    return 0;
+}
+function car_search(array $u,string $raw):array {
+    [$q,$resume]=car_query($raw);$stations=car_station_rows($u);
+    if($resume||$q===''){
+        $r=car_resume_row($u);
+        if($r)return ['items'=>[$r],'next'=>-1,'direct'=>true];
+        if($resume)return ['items'=>[],'next'=>-1,'direct'=>false];
+        return ['items'=>array_slice(car_habitual($u)?:$stations,0,1),'next'=>-1,'direct'=>true];
+    }
+    $found=[];$add=static function(array $row,int $score)use(&$found):void{
+        if($score<=0)return;$key=($row['show']??'').'|'.$row['id'];
+        if(!isset($found[$key])||$found[$key]['score']<$score)$found[$key]=['row'=>$row,'score'=>$score];
+    };
+    foreach($stations as $s)$add($s,max(car_score($q,$s['title']),car_score($q,$s['id'])));
+    $shows=car_show_rows($u);$cached=car_cached_rows($u);$latest=[];
+    foreach($cached as $r){$latest[$r['show']]??=$r;$add($r,car_score($q,$r['title']));}
+    $exact=[];foreach($shows as $s){$score=car_score($q,$s['title']);if($score===100)$exact[]=$s['id'];
+        if($score&&isset($latest[$s['id']]))$add($latest[$s['id']],$score);
+    }
+    // A precise, unambiguous podcast name can fetch just that one RSS if cold.
+    if(count($exact)===1&&!isset($latest[$exact[0]])){
+        try{$s=radio_subscribed($u,$exact[0]);if(car_show_allowed($s)){
+            $f=car_feed($s,1);$c=[];
+            foreach($f['episodes']??[] as $e){if(($e['publishedAt']??0)>time())continue;
+                $r=car_episode($f['show'],$e,$u);if($r)$c[]=$r;}
+            usort($c,static fn($a,$b)=>($b['publishedAt']??0)<=>($a['publishedAt']??0));
+            if($c)$add($c[0],100);
+        }}catch(Throwable $ignored){}
+    }
+    $rows=array_values($found);
+    usort($rows,static fn($a,$b)=>$b['score']<=>$a['score']?:strcmp(($a['row']['show']??'').'|'.$a['row']['id'],($b['row']['show']??'').'|'.$b['row']['id']));
+    // Do not autoplay an ambiguous query or invent a station.
+    $direct=count($rows)>0&&($rows[0]['score']>=65)&&(count($rows)===1||$rows[0]['score']>$rows[1]['score']);
+    return ['items'=>array_map(static fn($v)=>$v['row'],array_slice($rows,0,25)),'next'=>-1,'direct'=>$direct];
+}
 function car_pick(array $u,string $show,string $id,int $page,string $list):?array {
     if($list!==''){
         if(!preg_match('/^[a-f0-9]{24}$/D',$list))sn_fail('Lista no válida.');
@@ -141,8 +257,15 @@ try {
         // protect deleted history and reject invalid episode positions.
         if(isset($_POST['batch'])&&$context['tracking']&&$context['epoch']===($_POST['epoch']??null))
             sn_home_action(['operation'=>'record','epoch'=>$_POST['epoch'],'batch'=>$_POST['batch']]);
-        if(isset($_POST['point']))radio_save_listening_point($_POST['point']);
-        $out=['ok'=>true,'tracking'=>$context['tracking'],'epoch'=>$context['epoch']];
+        $pointAccepted=true;
+        if(isset($_POST['point'])){
+            try{radio_save_listening_point($_POST['point']);}
+            catch(RadioAccountError $err){
+                if(!in_array($err->getCode(),[403,404],true))throw $err;
+                $pointAccepted=false;
+            }
+        }
+        $out=['ok'=>true,'pointAccepted'=>$pointAccepted,'tracking'=>$context['tracking'],'epoch'=>$context['epoch']];
     }else{
         $context=$op==='select'?car_context($u):null;
         session_write_close();
@@ -151,32 +274,44 @@ try {
             case 'stations':$out=car_page(car_station_rows($u),$offset);break;
             case 'shows':$out=car_page(car_show_rows($u),$offset);break;
             case 'queue':$out=car_page(car_queue($u),$offset);break;
+            case 'news':$out=['items'=>array_slice(car_cached_rows($u),0,25),'next'=>-1];break;
+            case 'habitual':$out=car_page(car_habitual($u),$offset);break;
+            case 'favorites':$out=car_page(car_favorites($u),$offset);break;
+            case 'search':
+                $q=$_POST['q']??null;if(!is_string($q)||strlen($q)>600||!mb_check_encoding($q,'UTF-8'))sn_fail('Búsqueda no válida.');
+                $out=car_search($u,$q);break;
             case 'episodes':
                 $show=car_id($_GET['show']??null);$page=car_int($_GET['page']??1,1,5000);
                 $s=radio_subscribed($u,$show);$feed=car_feed($s,$page);$rows=[];
                 foreach($feed['episodes'] as $e){$r=car_episode($feed['show'],$e,$u,$show==='mrr-radio'?$page:1);if($r)$rows[]=$r;}
                 $out=car_page($rows,$offset);$out['nextPage']=$show==='mrr-radio'&&!empty($feed['has_more'])&&$page<5000?$page+1:-1;break;
             case 'resume':
-                $p=$u['listening_point']??null;$r=null;
-                if($p&&!$p['finished']&&($p['position']??0)>0)
-                    $r=car_pick($u,$p['show'],$p['episode'],(int)$p['page'],(string)($p['list']??''));
+                $r=car_resume_row($u);
                 $out=['items'=>$r?[$r]:[],'next'=>-1];break;
             case 'select':
                 $r=null;
                 if(isset($_GET['station'])){
                     $id=car_id($_GET['station']);
-                    foreach(car_station_rows($u) as $row)if($row['id']===$id){$r=$row;break;}
+                    $dial=car_station_rows($u);$step=$_GET['step']??'';
+                    if(!in_array($step,['','next','prev'],true))sn_fail('Acción no válida.');
+                    foreach($dial as $i=>$row)if($row['id']===$id){
+                        if($step==='')$r=$row;
+                        elseif(count($dial)>1)$r=$dial[($i+($step==='next'?1:-1)+count($dial))%count($dial)];
+                        break;
+                    }
                 }else{
                     $show=car_id($_GET['show']??null);$id=car_id($_GET['episode']??null);
                     $page=car_int($_GET['page']??1,1,5000);$list=$_GET['list']??'';
                     if(!is_string($list)||($list!==''&&!preg_match('/^[a-f0-9]{24}$/D',$list)))sn_fail('Lista no válida.');
-                    if(($_GET['next']??'')==='1'&&$list!==''){
-                        $after=false;
-                        foreach(car_queue($u) as $row){
-                            if($after){$r=$row;break;}
-                            if($row['list']===$list&&$row['id']===$id&&$row['show']===$show)$after=true;
+                    $step=$_GET['step']??(($_GET['next']??'')==='1'?'next':'');
+                    if(!in_array($step,['','next','prev'],true))sn_fail('Acción no válida.');
+                    if($step!==''&&$list!==''){
+                        $queue=car_queue($u);
+                        foreach($queue as $i=>$row)if($row['list']===$list&&$row['id']===$id&&$row['show']===$show){
+                            $r=$queue[$i+($step==='next'?1:-1)]??null;break;
                         }
-                    }else $r=car_pick($u,$show,$id,$page,$list);
+                    }elseif($step!=='')sn_fail('Lista no válida.');
+                    else $r=car_pick($u,$show,$id,$page,$list);
                     if($r&&!empty($r['checkPreview'])){
                         // Conservative if the editor cannot confirm a full enclosure.
                         $s=podcast_user_catalog($u)[$r['show']]??null;

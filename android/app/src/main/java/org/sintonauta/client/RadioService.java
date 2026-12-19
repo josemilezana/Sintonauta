@@ -39,7 +39,8 @@ public final class RadioService extends MediaBrowserServiceCompat {
     private long carPodcastLength=-1;
     private boolean carPodcastQueue;
     private static final long PODCAST_ACTIONS=PlaybackStateCompat.ACTION_SEEK_TO|PlaybackStateCompat.ACTION_REWIND|
-        PlaybackStateCompat.ACTION_FAST_FORWARD;
+        PlaybackStateCompat.ACTION_FAST_FORWARD|PlaybackStateCompat.ACTION_SKIP_TO_NEXT|PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS;
+    private static final long RADIO_STEPS=PlaybackStateCompat.ACTION_SKIP_TO_NEXT|PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS;
     static MediaSession.Token carToken(){
         return browser==null?null:(MediaSession.Token)browser.media.getSessionToken().getToken();
     }
@@ -61,7 +62,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
             b.media.setMetadata(data.build());
         }
         long actions=CAR_ACTIONS|PODCAST_ACTIONS;
-        if(item.queue)actions|=PlaybackStateCompat.ACTION_SKIP_TO_NEXT;
+
         b.media.setPlaybackState(new PlaybackStateCompat.Builder().setActions(actions)
             .setState(state,p.at,p.playing?p.speed:0).build());
         b.media.setActive(true);
@@ -81,11 +82,12 @@ public final class RadioService extends MediaBrowserServiceCompat {
     private static final String REQUEST_KEY=UUID.randomUUID().toString();
     private static boolean carJob(String value){return value!=null&&value.startsWith("car-");}
     static void invalidateCar(){
+        CarSync.invalidateAll();
         RadioService b=browser;
         if(b!=null){
             b.authGeneration++;b.clearArtwork();b.clearCarSelection();
             b.notifyChildrenChanged(CarDial.ROOT);b.notifyChildrenChanged(CarDial.RADIO);
-            b.notifyChildrenChanged(CarCatalog.SHOWS);b.notifyChildrenChanged(CarCatalog.RESUME);b.notifyChildrenChanged(CarCatalog.QUEUE);
+            b.notifyChildrenChanged(CarCatalog.SHOWS);b.notifyChildrenChanged(CarCatalog.RESUME);b.notifyChildrenChanged(CarCatalog.QUEUE);b.notifyChildrenChanged(CarCatalog.NEWS);b.notifyChildrenChanged(CarCatalog.HABITUAL);b.notifyChildrenChanged(CarCatalog.FAVORITES);
         }
         pendingCarRadio=null;
         PodcastService.cancelCar();
@@ -98,7 +100,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
     }
     static void refreshCarDial(){if(browser!=null){
         browser.notifyChildrenChanged(CarDial.ROOT);browser.notifyChildrenChanged(CarDial.RADIO);
-        browser.notifyChildrenChanged(CarCatalog.SHOWS);browser.notifyChildrenChanged(CarCatalog.RESUME);browser.notifyChildrenChanged(CarCatalog.QUEUE);
+        browser.notifyChildrenChanged(CarCatalog.SHOWS);browser.notifyChildrenChanged(CarCatalog.RESUME);browser.notifyChildrenChanged(CarCatalog.QUEUE);browser.notifyChildrenChanged(CarCatalog.NEWS);browser.notifyChildrenChanged(CarCatalog.HABITUAL);browser.notifyChildrenChanged(CarCatalog.FAVORITES);
     }}
     private static String wanted;
     static void listen(Observer o){ observer=new WeakReference<>(o); }
@@ -212,7 +214,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
     }
     private static final long CAR_ACTIONS=PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID|
         PlaybackStateCompat.ACTION_PLAY|PlaybackStateCompat.ACTION_PLAY_PAUSE|
-        PlaybackStateCompat.ACTION_PAUSE|PlaybackStateCompat.ACTION_STOP;
+        PlaybackStateCompat.ACTION_PAUSE|PlaybackStateCompat.ACTION_STOP|PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH;
     private boolean allowed(String pkg,int uid){
         if(!CAR||pkg==null)return false;
         if(uid==android.os.Process.myUid()||uid==1000)return true;
@@ -233,7 +235,9 @@ public final class RadioService extends MediaBrowserServiceCompat {
         }catch(RuntimeException e){return false;}
     }
     @Override public BrowserRoot onGetRoot(String pkg,int uid,Bundle hints){
-        return allowed(pkg,uid)?new BrowserRoot(CarDial.ROOT,null):null;
+        if(!allowed(pkg,uid))return null;
+        Bundle extras=new Bundle();extras.putBoolean("android.media.browse.SEARCH_SUPPORTED",true);
+        return new BrowserRoot(CarDial.ROOT,extras);
     }
     private MediaBrowserCompat.MediaItem folder(String id,String name){
         return new MediaBrowserCompat.MediaItem(new MediaDescriptionCompat.Builder()
@@ -274,17 +278,21 @@ public final class RadioService extends MediaBrowserServiceCompat {
     }
     @Override public void onLoadChildren(String parent,Result<List<MediaBrowserCompat.MediaItem>> result){
         if(CarDial.ROOT.equals(parent)){
-            result.sendResult(Arrays.asList(folder(CarDial.RADIO,"Mis emisoras"),folder(CarCatalog.SHOWS,"Mis podcasts"),
-                folder(CarCatalog.RESUME,"Continuar escuchando"),folder(CarCatalog.QUEUE,"Escuchar después")));return;
+            result.sendResult(Arrays.asList(folder(CarCatalog.RESUME,"Continuar escuchando"),folder(CarDial.RADIO,"Mis emisoras"),
+                folder(CarCatalog.NEWS,"Nuevos episodios"),folder(CarCatalog.SHOWS,"Mis podcasts"),
+                folder(CarCatalog.QUEUE,"Escuchar después"),folder(CarCatalog.QUICK,"Accesos rápidos")));return;
+        }
+        if(CarCatalog.QUICK.equals(parent)){
+            result.sendResult(Arrays.asList(folder(CarCatalog.HABITUAL,"Mis emisoras habituales"),folder(CarCatalog.FAVORITES,"Episodios favoritos")));return;
         }
         if(parent==null){result.sendResult(Collections.emptyList());return;}
         String query=null, prefix=null;int offset=0,page=1;boolean shows=false;
-        for(String base:new String[]{CarDial.RADIO,CarCatalog.SHOWS,CarCatalog.QUEUE,CarCatalog.RESUME}){
+        for(String base:new String[]{CarDial.RADIO,CarCatalog.SHOWS,CarCatalog.QUEUE,CarCatalog.RESUME,CarCatalog.NEWS,CarCatalog.HABITUAL,CarCatalog.FAVORITES}){
             if(parent.equals(base)||parent.startsWith(base+":")){
                 offset=parent.equals(base)?0:number(parent.substring(base.length()+1),0,5000);
                 if(offset<0||offset%CarCatalog.PAGE!=0)break;
                 shows=base.equals(CarCatalog.SHOWS);prefix=base;
-                query="op="+(base.equals(CarDial.RADIO)?"stations":shows?"shows":base.equals(CarCatalog.QUEUE)?"queue":"resume")+"&offset="+offset;break;
+                query="op="+(base.equals(CarDial.RADIO)?"stations":shows?"shows":base.equals(CarCatalog.QUEUE)?"queue":base.equals(CarCatalog.NEWS)?"news":base.equals(CarCatalog.HABITUAL)?"habitual":base.equals(CarCatalog.FAVORITES)?"favorites":"resume")+"&offset="+offset;break;
             }
         }
         if(parent.startsWith(CarCatalog.SHOW)){
@@ -308,7 +316,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
                 items.add(folder(root+(episodeFolder?":"+currentPage:"")+":"+rows.next,"Ver más"));
             else if(episodeFolder&&rows.nextPage>currentPage&&rows.nextPage<=5000)
                 items.add(folder(root+":"+rows.nextPage+":0","Episodios anteriores"));
-            if(items.isEmpty())items.add(folder("car-empty","No hay contenido disponible"));
+            if(items.isEmpty())items.add(folder("car-empty",CarCatalog.NEWS.equals(root)?"Actualiza Inicio desde Sintonauta en el móvil":"No hay contenido disponible"));
             result.sendResult(items);
             if(BuildConfig.DEBUG)Log.i("SintonautaAuto","Browse delivered "+items.size()+" rows");
             // Optional images never delay Android Auto's browse result.
@@ -316,6 +324,42 @@ public final class RadioService extends MediaBrowserServiceCompat {
         },message->{
             result.sendResult(Collections.singletonList(folder("car-empty",message)));
         });
+    }
+    @Override public void onSearch(String query,Bundle extras,Result<List<MediaBrowserCompat.MediaItem>> result){
+        try {
+            MediaSessionManager.RemoteUserInfo remote=getCurrentBrowserInfo();
+            if(!allowed(remote.getPackageName(),remote.getUid())){result.sendResult(Collections.emptyList());return;}
+        }catch(RuntimeException e){result.sendResult(Collections.emptyList());return;}
+        result.detach();
+        loadCar(request->CarCatalog.search(request,query),rows->{
+            List<MediaBrowserCompat.MediaItem> items=new ArrayList<>();
+            for(CarCatalog.Item row:rows.items)if(row.playable()){setCachedArt(row);items.add(item(row,false));}
+            result.sendResult(items);
+        },message->result.sendResult(Collections.emptyList()));
+    }
+    private void voice(String query){
+        final int generation=++carGeneration;
+        final boolean idle=!plan.active()&&!PodcastService.carActive();
+        if(idle)media.setPlaybackState(new PlaybackStateCompat.Builder().setActions(CAR_ACTIONS)
+            .setState(PlaybackStateCompat.STATE_CONNECTING,0,0).build());
+        loadCar(request->CarCatalog.search(request,query),rows->{
+            if(destroyed||generation!=carGeneration)return;
+            if(rows.direct&&!rows.items.isEmpty()&&rows.items.get(0).playable())
+                selectCar(rows.items.get(0).mediaId(),false,null);
+            else carError(rows.items.isEmpty()?"No he encontrado ese contenido en tu biblioteca.":"Hay varias coincidencias. Elige desde la biblioteca.");
+        },message->{if(!destroyed&&generation==carGeneration)carError(message);});
+    }
+    private void step(boolean forward){
+        if(!controllerAllowed())return;
+        if(carPodcastMediaId!=null&&PodcastService.carActive()){
+            if(carPodcastQueue){
+                String query=CarCatalog.stepQuery(carPodcastMediaId,forward);
+                if(query!=null)selectQuery(query,carPodcastId,true);
+            }else PodcastService.carSeek(forward?30000:-30000,true);
+        }else if(lastCar!=null&&lastCar.startsWith(CarDial.STATION)){
+            String query=CarCatalog.stepQuery(lastCar,forward);
+            if(query!=null)selectQuery(query,null,true);
+        }
     }
     private void carError(String message){
         if(destroyed||plan.active()||PodcastService.carActive())return;
@@ -325,9 +369,12 @@ public final class RadioService extends MediaBrowserServiceCompat {
     private void selectCar(String mediaId,boolean next,String fromJob){
         if(!CAR)return;
         String query=CarCatalog.queryFor(mediaId,next);if(query==null)return;
+        selectQuery(query,next?fromJob:null,next);
+    }
+    private void selectQuery(String query,String fromJob,boolean quiet){
         final int selection=++carGeneration;
         loadCar(request->CarCatalog.select(request,query),selected->{
-            if(destroyed||selection!=carGeneration||next&&!PodcastService.carMatches(fromJob))return;
+            if(destroyed||selection!=carGeneration||fromJob!=null&&!PodcastService.carMatches(fromJob))return;
             CarCatalog.Item row=selected.item;setCachedArt(row);
             String job="car-"+UUID.randomUUID();
             if(row.episode()){
@@ -341,11 +388,11 @@ public final class RadioService extends MediaBrowserServiceCompat {
                     .putExtra("name",row.title).putExtra("carStation",row.id)
                     .putExtra("urls",new String[]{row.url}).putExtra("hls",new boolean[]{"hls".equals(row.type)}).putExtra("volume",0.8f),job);
             }
-        },message->{if(!destroyed&&selection==carGeneration&&!next)carError(message);});
+        },message->{if(!destroyed&&selection==carGeneration&&!quiet)carError(message);});
     }
     private void idleState(){
         if(lastCar==null)media.setMetadata(null);
-        long actions=CAR?CAR_ACTIONS:PlaybackStateCompat.ACTION_STOP|PlaybackStateCompat.ACTION_PAUSE;
+        long actions=CAR?(CAR_ACTIONS|(lastCar!=null&&lastCar.startsWith(CarDial.STATION)?RADIO_STEPS:0)):PlaybackStateCompat.ACTION_STOP|PlaybackStateCompat.ACTION_PAUSE;
         media.setPlaybackState(new PlaybackStateCompat.Builder().setActions(actions)
             .setState(lastCar!=null?PlaybackStateCompat.STATE_PAUSED:PlaybackStateCompat.STATE_STOPPED,0,0).build());
     }
@@ -382,13 +429,18 @@ public final class RadioService extends MediaBrowserServiceCompat {
                 if(PodcastService.carActive()){PodcastService.carResume();return;}
                 if(plan.active())check();
                 else if(lastCar!=null&&controllerAllowed())selectCar(lastCar,false,null);
+                else if(controllerAllowed())voice("");
+            }
+            @Override public void onPlayFromSearch(String query,Bundle extras){
+                if(!controllerAllowed())return;
+                if(CarCatalog.queryText(query).isEmpty()&&(PodcastService.carActive()||plan.active()||lastCar!=null)){onPlay();return;}
+                voice(query);
             }
             @Override public void onSeekTo(long ms){PodcastService.carSeek(ms,false);}
-            @Override public void onRewind(){PodcastService.carSeek(-15000,true);}
-            @Override public void onFastForward(){PodcastService.carSeek(15000,true);}
-            @Override public void onSkipToNext(){
-                if(controllerAllowed()&&carPodcastQueue&&carPodcastMediaId!=null)selectCar(carPodcastMediaId,true,carPodcastId);
-            }
+            @Override public void onRewind(){PodcastService.carSeek(-30000,true);}
+            @Override public void onFastForward(){PodcastService.carSeek(30000,true);}
+            @Override public void onSkipToNext(){step(true);}
+            @Override public void onSkipToPrevious(){step(false);}
             @Override public void onPlayFromMediaId(String mediaId,Bundle extras){
                 if(controllerAllowed())selectCar(mediaId,false,null);
             }
@@ -454,7 +506,7 @@ public final class RadioService extends MediaBrowserServiceCompat {
         String text=playing?"En directo":next.equals("offline")?"Sin conexión · buscando red":
                 next.equals("opening")?"Conectando…":"Reconectando…";
         media.setPlaybackState(new PlaybackStateCompat.Builder()
-            .setActions(CAR?CAR_ACTIONS:PlaybackStateCompat.ACTION_STOP | PlaybackStateCompat.ACTION_PAUSE)
+            .setActions(CAR?(CAR_ACTIONS|(carPlaying!=null?RADIO_STEPS:0)):PlaybackStateCompat.ACTION_STOP | PlaybackStateCompat.ACTION_PAUSE)
             .addCustomAction(STOP,"Detener",R.drawable.ic_stop)
             .setState(playing?PlaybackStateCompat.STATE_PLAYING:PlaybackStateCompat.STATE_BUFFERING,
                     PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN,playing?1:0).build());
