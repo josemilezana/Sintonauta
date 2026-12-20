@@ -29,7 +29,7 @@ const discovery=RadioDiscovery(()=>filterDirectory());
 let restartOnOpen=false, detailShow=null, returnToDetail=false, pickerScroll=0, detailOpener=null;
 
 function matching(podcast, query) {
-    const provider = podcast.opmlImported ? 'RSS importado' : (providerNames[podcast.provider] || '');
+    const provider = podcast.opmlImported ? (podcast.directory ? podcast.directory+' · '+podcast.meta.host : 'RSS importado') : (providerNames[podcast.provider] || '');
     const text = RadioFilters.normalize([podcast.name, podcast.description, provider].join(' '));
     return query.every(word => text.includes(word));
 }
@@ -143,7 +143,7 @@ async function editPodcast(operation, fields) {
         const body = new URLSearchParams({...fields, operation, csrf:$('directory-dialog').dataset.csrf});
         let response;
         try {
-            response = await fetch('index.php?account=podcasts', {method:'POST', body});
+            response = await fetch(operation==='confirm'?'index.php?account=fuentes':'index.php?account=podcasts', {method:'POST', body});
         } catch {
             throw new Error('No se pudo conectar con Sintonauta. Vuelve a intentarlo.');
         }
@@ -174,7 +174,7 @@ function appendResults() {
     const end = Math.min(shown + batch, matches.length);
     for (; shown < end; shown++) {
         const podcast = matches[shown];
-        const provider = podcast.opmlImported ? 'RSS importado' : (providerNames[podcast.provider] || podcast.short);
+        const provider = podcast.opmlImported ? (podcast.directory ? podcast.directory+' · '+podcast.meta.host : 'RSS importado') : (providerNames[podcast.provider] || podcast.short);
         const row = RadioDirectoryUI.entry(podcast, [provider, shortDescription(podcast.description, 69).text]);
         if (podcast.meta) {
             row.classList.add('pi-result');
@@ -333,6 +333,7 @@ function navigatePage(page) {
 }
 
 function filterDirectory(immediate = false) {
+    if(sfSource.value!=='pi')return;
     const version = stopIndexSearch();
     if (!picker.open) return;
     discovery.resetSeed();
@@ -376,6 +377,397 @@ $('pi-detail-action').onclick=async()=>{
         await editPodcast('add',{id:p.id,entry:String(p.entry)});paintDetail();
     } catch (error) {$('pi-detail-text').textContent=error.message;$('pi-detail-action').disabled=false;}
 };
+// Sintonauta · independent directories
+const sfSource=node('fieldset','','sf-tabs'), sfPanel=node('section','','pi-detail sf-panel'), sfForm=node('form');
+sfSource.setAttribute('aria-label','Fuente de búsqueda');
+sfSource.options=[];
+for(const [id,title] of [['pi','Podcast Index'],['apple','Apple Podcasts'],['fyyd','Fyyd'],['url','Buscar RSS']]){
+    const b=node('button',title);
+    b.type='button';b.value=id;b.text=title;
+    if(id==='url')b.setAttribute('aria-label','Añadir por URL');
+    b.onclick=()=>{if(sfSource.value!==id){sfSource.value=id;sfSwitch();}};
+    sfSource.options.push(b);sfSource.append(b);
+}
+Object.defineProperty(sfSource,'value',{
+    get(){return this.querySelector('[aria-pressed=true]').value;},
+    set(id){for(const b of this.options)b.setAttribute('aria-pressed',String(b.value===id));}
+});
+sfSource.value='pi';
+$('pod-title').nextElementSibling.remove();
+picker.querySelector('.directory-header').append(sfSource);
+const sfInput=node('input'), sfGo=node('button','','quiet'), sfNote=node('p'), sfOut=node('div');
+sfInput.required=true;sfInput.autocomplete='off';sfInput.style.width='100%';
+sfInput.setAttribute('aria-label','Búsqueda o dirección pública');
+sfOut.setAttribute('aria-live','polite');
+sfPanel.hidden=true;sfPanel.style.overflowY='auto';sfPanel.style.overflowWrap='anywhere';
+sfForm.append(sfInput,sfGo);sfPanel.append(sfForm,sfNote,sfOut);pickerBody.after(sfPanel);
+const sfBrowse=node('div','','sf-browse'), sfMarket=node('select'), sfGenre=node('select'), sfTop=node('button','Ver top','quiet');
+function sfOptions(el,label,values){
+    el.setAttribute('aria-label',label);
+    for(const [id,title] of values)el.add(new Option(title,id));
+}
+sfOptions(sfMarket,'País de Apple Podcasts',[["es", "Espa\u00f1a"], ["ar", "Argentina"], ["cl", "Chile"], ["co", "Colombia"], ["us", "EEUU"], ["mx", "M\u00e9xico"], ["pe", "Per\u00fa"], ["uy", "Uruguay"]]);
+sfOptions(sfGenre,'Categoría del ranking',[["all", "Todas"], ["1301", "Arte"], ["1533", "Ciencias"], ["1309", "Cine y TV"], ["1303", "Comedia"], ["1488", "Cr\u00edmenes reales"], ["1545", "Deportes"], ["1321", "Econom\u00eda y empresa"], ["1304", "Educaci\u00f3n"], ["1483", "Ficci\u00f3n"], ["1511", "Gobierno"], ["1487", "Historia"], ["1305", "Infantil y familia"], ["1310", "M\u00fasica"], ["1489", "Noticias"], ["1502", "Ocio"], ["1314", "Religi\u00f3n y espiritualidad"], ["1512", "Salud y forma f\u00edsica"], ["1324", "Sociedad y cultura"], ["1318", "Tecnolog\u00eda"]]);
+try{const m=localStorage.getItem('sf-market');if([...sfMarket.options].some(o=>o.value===m))sfMarket.value=m;}catch{}
+const sfScope=node('select','','sf-scope');
+sfOptions(sfScope,'Buscar por',[['any','Todo'],['title','Título'],['author','Autor']]);
+sfTop.textContent='Mostrar top';sfTop.type='button';sfBrowse.hidden=true;sfBrowse.append(sfMarket,sfGenre,sfTop);sfForm.after(sfBrowse);
+let sfLast=null;
+const apNames={'1301':['Artes','arts'],'1533':['Ciencia','science'],'1309':['Cine y TV','tv'],'1303':['Comedia','comedy'],'1488':['Crímenes reales','search'],'1545':['Deportes','sports'],'1304':['Educación','education'],'1321':['Empresa','business'],'1483':['Ficción','fiction'],'1511':['Gobierno','civic'],'1487':['Historia','history'],'1305':['Infantil','kids'],'1310':['Música','music'],'1489':['Noticias','news'],'1502':['Ocio','leisure'],'1314':['Religión','religion'],'1512':['Salud','health'],'1324':['Sociedad','society'],'1318':['Tecnología','tech']};
+function apIcon(id){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS(svg.namespaceURI,'use');
+    svg.setAttribute('class','pi-icon');svg.setAttribute('width','16');svg.setAttribute('height','16');svg.setAttribute('aria-hidden','true');
+    use.setAttribute('href','assets/podcast-filter-icons.svg#'+id);svg.append(use);return svg;
+}
+function apField(label,control){
+    const field=node('label');field.append(node('span',label,'pi-field-label'),control);return field;
+}
+function apPane(options,chosen,reset,onPick){
+    const pane=node('div','','pi-panel'),head=node('div','','pi-section-head'),clear=node('button','Restablecer filtros','pi-reset'),cats=node('div','','pi-categories');
+    clear.type='button';clear.onclick=()=>{reset();paint();};
+    head.append(node('strong','Categorías'),clear);pane.append(head,cats);
+    function paint(){for(const b of cats.children)b.setAttribute('aria-pressed',String(chosen(b.value)));}
+    for(const [key,name,icon] of options){
+        const b=node('button','','pi-subject');b.type='button';b.value=key;
+        b.append(apIcon(icon),apIcon('check'),document.createTextNode(name));
+        b.onclick=()=>{onPick(key);paint();};cats.append(b);
+    }
+    paint();return pane;
+}
+const apLayout=node('div','','ap-layout'),apHome=node('button','Volver al top','pi-reset');
+apHome.type='button';
+sfBrowse.className='ap-sidebar';sfBrowse.id='ap-sidebar';sfOut.className='ap-output';
+sfForm.after(apLayout);apLayout.append(sfBrowse,sfOut);sfPanel.append(sfNote);
+function apSet(pane){
+    sfBrowse.replaceChildren(...(pane?[pane]:[]));sfBrowse.hidden=!pane;
+    apLayout.classList.toggle('ap-single',!pane);
+}
+function apTop(){
+    if(sfSource.disabled)return;
+    try{localStorage.setItem('sf-market',sfMarket.value);}catch{}
+    sfFetch('chart',sfGenre.value);
+}
+const apOptions=[...sfGenre.options].slice(1).map(o=>[o.value,...apNames[o.value]]).sort((a,b)=>a[1].localeCompare(b[1],'es'));
+function apChart(){
+    const pane=apPane(apOptions,k=>sfGenre.value===k,()=>{
+        sfGenre.value='all';sfMarket.value='es';sfScope.value='any';apTop();
+    },k=>{sfGenre.value=sfGenre.value===k?'all':k;apTop();});
+    const fields=node('div','','pi-first-row');
+    fields.append(apField('País',sfMarket),apField('Buscar por',sfScope));
+    pane.append(fields,sfTop);apSet(pane);
+}
+sfMarket.onchange=sfTop.onclick=apTop;
+apHome.onclick=apTop;
+
+function sfLink(url){
+    const link=node('a','Apple Podcasts ↗','sf-link');
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
+}
+function sfPaintChart(data){
+    sfLast=data;sfOut.replaceChildren();
+    const h=node('div','','sf-cap'), rail=node('div','','sf-rail');
+    const label='Top '+data.chart.length+' · '+sfMarket.selectedOptions[0].text+' · '+sfGenre.selectedOptions[0].text;
+    h.append(node('strong',label));
+    for(const [mark,dir] of [['‹',-1],['›',1]]){
+        const b=node('button',mark,'quiet');b.type='button';
+        b.setAttribute('aria-label',dir<0?'Anteriores':'Siguientes');
+        b.onclick=()=>rail.scrollBy({left:dir*rail.clientWidth*.85,behavior:'smooth'});h.append(b);
+    }
+    sfOut.append(h,rail);
+    const controls=node('div','','sf-controls'),more=node('button','Ver los '+data.chart.length,'quiet'),news=node('button','Novedades del top','quiet');
+    more.type=news.type='button';controls.append(more,news);sfOut.append(controls);
+    news.onclick=()=>sfFetch('recent',sfGenre.value);
+    let shown=0;
+    function expand(end){
+    for(const item of data.chart.slice(shown,end)){
+        const card=node('article'), b=node('button'),pic=node('span','','sf-pic');
+        b.type='button';b.setAttribute('aria-label','Ver ficha de '+item.name);
+        pic.append(node('span',item.name.slice(0,2).toUpperCase()));
+        if(item.logo){
+            const img=node('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
+            img.onerror=()=>img.remove();RPPrivacy.artwork(img,item.logo,{name:item.name,entry:item.url,provider:'podcastindex'});pic.append(img);
+        }
+        pic.append(node('b',String(item.rank)));
+        b.append(pic,node('strong',item.name),node('small',item.author||item.genre));
+        b.onclick=()=>sfFetch('preview',item.url);card.append(b,sfLink(item.url));rail.append(card);if(item.owned)card.append(node('span','✓ En tu biblioteca','sf-owned'));
+    }
+    shown=end;more.hidden=end>=data.chart.length;
+    }
+    expand(Math.min(10,data.chart.length));more.onclick=()=>{expand(data.chart.length);rail.scrollLeft=rail.children[10].offsetLeft-rail.children[0].offsetLeft;};
+    sfOut.append(node('small',(data.stale?'Copia anterior':'Consultado')+' · '+new Date(data.at*1000).toLocaleString('es-ES')+' · Apple Podcasts. Algunos programas pueden carecer de RSS público.'));
+}
+let sfReturn=null;
+function sfBack(){
+    if(!sfReturn)return;
+    const state=sfReturn;
+    sfButton('‹ Volver a los resultados',()=>{
+        sfOut.replaceChildren(...state.nodes);sfReturn=null;
+        if(state.pane?.contains(sfTop))apChart();
+        else apSet(state.pane);
+        sfPanel.scrollTop=state.top;
+        const rail=sfOut.querySelector('.sf-rail');
+        if(rail)rail.scrollLeft=state.left;
+        state.active?.focus({preventScroll:true});
+    });
+}
+function sfSort(items,results,recent){
+    const tools=node('div','','sf-sort'), order=node('select');
+    sfOptions(order,'Ordenar resultados',[['base','Orden de Apple'],['az','Título A–Z'],['za','Título Z–A'],['date','Más recientes'],['old','Más antiguos'],['count','Más episodios'],['few','Menos episodios']]);
+    if(recent)order.value='date';
+    const note=node('small'), extra=node('details','','sf-extra'),grid=node('div'), content=node('select'), age=node('select'), min=node('input');
+    sfOptions(content,'Contenido explícito',[['','Todo el contenido'],['no','Sin explícitos'],['yes','Solo explícitos']]);
+    sfOptions(age,'Última actualización',[['','Cualquier fecha'],['7','Últimos 7 días'],['30','Últimos 30 días'],['90','Últimos 90 días'],['365','Último año']]);
+    min.type='number';min.min='0';min.placeholder='Mín. episodios';min.setAttribute('aria-label','Mínimo de episodios');
+    const selectedGenres=new Set();
+    const options=apOptions;
+    const pane=apPane(options,k=>selectedGenres.has(k),()=>{
+        selectedGenres.clear();content.value=age.value=min.value='';order.value=recent?'date':'base';refresh();
+    },k=>{if(selectedGenres.has(k))selectedGenres.delete(k);else selectedGenres.add(k);refresh();});
+    const fields=node('div','','pi-first-row'),summary=node('summary','Otros filtros');
+    summary.append(apIcon('down'));extra.className='pi-other';grid.className='pi-other-fields';
+    grid.append(apField('Contenido',content),apField('Última actualización',age),apField('Mín. episodios',min));
+    extra.append(summary,grid);
+    fields.append(apField('País',sfMarket),apField('Buscar por',sfScope));
+    pane.append(fields,extra,apHome);apSet(pane);
+    tools.className='pi-toolbar';tools.append(node('label','Ordenar'),order);
+    results.before(tools,note);
+
+    const rows=[...results.children];
+    function refresh(){
+        const cutoff=age.value?new Date(Date.now()-(Number(age.value)-1)*86400000).toISOString().slice(0,10):'';
+        const list=items.map((v,i)=>({v,i})).filter(({v})=>(!selectedGenres.size||(v.genreIds||[]).some(id=>selectedGenres.has(id)))&&(!content.value||v.explicit===content.value)&&v.count>=Number(min.value)&&v.date>=cutoff);
+        const mode=order.value;
+        if(['az','za'].includes(mode))list.sort((a,b)=>a.v.name.localeCompare(b.v.name,'es')*(mode==='az'?1:-1));
+        if(['date','old'].includes(mode))list.sort((a,b)=>Number(!a.v.date)-Number(!b.v.date)||a.v.date.localeCompare(b.v.date)*(mode==='date'?-1:1));
+        if(['count','few'].includes(mode))list.sort((a,b)=>(b.v.count-a.v.count)*(mode==='count'?1:-1));
+        results.replaceChildren(...list.map(x=>rows[x.i]));
+        if(!list.length)results.append(node('li','Sin coincidencias en estos resultados. Prueba otra categoría o restablece los filtros.'));
+        note.textContent=list.length+' de '+items.length+' programas con RSS'+(recent?' del top seleccionado':'')+' · Fechas según Apple';
+    }
+    for(const input of [order,age,content,min])input.oninput=refresh;
+    refresh();
+}
+let sfRun=0,sfAddress='';
+function sfButton(text,fn){
+    const b=node('button',text,'quiet');b.type='button';b.onclick=fn;sfOut.append(b);
+}
+const fyLive=picker.dataset.fyyd==='1';
+function fyDemo(){
+    sfForm.hidden=true;
+    sfNote.textContent='Las consultas a Fyyd están desactivadas mientras se revisan las condiciones de uso.';
+    const heading=node('h3','Fyyd · Demostración local');
+    const list=node('ul','','directory-results');
+    const row=RadioDirectoryUI.entry({name:'HistoCast'},['HistoCast','feeds.ivoox.com']);
+    list.append(row);
+    sfOut.append(heading,node('p','Ejemplo de una búsqueda por título. No se envían datos a Fyyd ni se añaden suscripciones.'),list);
+    sfButton('Volver a Podcast Index',()=>{sfSource.value='pi';sfSwitch();});
+}
+const fyCategories={"100": "1301", "102": "1301", "103": "1301", "104": "1301", "105": "1301", "106": "1301", "107": "1301", "108": "1321", "109": "1321", "110": "1321", "111": "1321", "112": "1321", "113": "1321", "114": "1321", "115": "1303", "116": "1303", "117": "1303", "118": "1303", "119": "1304", "120": "1304", "121": "1304", "122": "1304", "123": "1304", "124": "1483", "125": "1483", "126": "1483", "127": "1483", "128": "1511", "129": "1487", "130": "1512", "131": "1512", "132": "1512", "133": "1512", "134": "1512", "135": "1512", "136": "1512", "137": "1305", "138": "1305", "139": "1305", "140": "1305", "141": "1305", "142": "1502", "143": "1502", "144": "1502", "145": "1502", "146": "1502", "147": "1502", "148": "1502", "149": "1502", "150": "1502", "151": "1310", "152": "1310", "153": "1310", "154": "1310", "155": "1489", "156": "1489", "157": "1489", "158": "1489", "159": "1489", "160": "1489", "161": "1489", "162": "1489", "163": "1314", "164": "1314", "165": "1314", "166": "1314", "167": "1314", "168": "1314", "169": "1314", "170": "1314", "171": "1533", "172": "1533", "173": "1533", "174": "1533", "175": "1533", "176": "1533", "177": "1533", "178": "1533", "179": "1533", "180": "1533", "181": "1324", "182": "1324", "183": "1324", "184": "1324", "185": "1324", "186": "1324", "187": "1545", "188": "1545", "189": "1545", "190": "1545", "191": "1545", "192": "1545", "193": "1545", "194": "1545", "195": "1545", "196": "1545", "197": "1545", "198": "1545", "199": "1545", "200": "1545", "201": "1545", "202": "1545", "203": "1318", "204": "1488", "205": "1309", "206": "1309", "207": "1309", "208": "1309", "209": "1309", "210": "1309"};
+const fyTools=node('div','','fy-tools'),fyMode=node('select'),fyLang=node('select'),fyHot=node('button','Destacados','quiet');
+sfOptions(fyMode,'Buscar en Fyyd',[['fyyd','Programas'],['fyepisodes','Episodios']]);
+sfOptions(fyLang,'Idioma de los destacados',[['es','Español'],['ca','Catalán'],['de','Alemán'],['ar','Árabe'],['fr','Francés'],['nl','Neerlandés'],['en','Inglés'],['it','Italiano'],['fa','Persa'],['pl','Polaco'],['pt','Portugués'],['ru','Ruso'],['sv','Sueco']]);
+fyHot.type='button';fyTools.hidden=true;fyTools.append(fyMode,fyLang,fyHot);sfForm.before(fyTools);
+function fyStart(){
+    if(saving||sfSource.value!=='fyyd'||!fyLive)return;
+    fyMode.value='fyyd';sfInput.placeholder='Título del programa';sfFetch('fyhot',fyLang.value);
+}
+fyLang.onchange=fyHot.onclick=fyStart;
+fyMode.onchange=()=>{
+    sfRun++;sfGo.disabled=false;sfOut.replaceChildren();sfReturn=null;apSet(null);
+    sfInput.placeholder=fyMode.value==='fyepisodes'?'Título del episodio':'Título del programa';
+    sfInput.focus();
+};
+function fyEpisodes(d){
+    apSet(null);
+    sfOut.append(node('h3','Episodios · '+d.items.length),node('small','«Programa» abre la ficha para suscribirte. El episodio podría haber salido del RSS.'));
+    const list=node('ul','','directory-results');sfOut.append(list);
+    for(const it of d.items){
+        const row=RadioDirectoryUI.entry(it,[it.date,it.seconds?Math.ceil(it.seconds/60)+' min':'']);
+        const link=node('a','Episodio en Fyyd ↗','sf-link');
+        link.href=it.url;link.target='_blank';link.rel='noopener noreferrer';
+        row.querySelector('div').append(link);
+        const b=node('button','Programa','quiet');b.type='button';b.onclick=()=>sfFetch('pick',it.key,d.batch);
+        row.append(b);list.append(row);
+    }
+    if(!d.items.length)sfOut.append(node('p','Sin episodios con ese título. Prueba con menos palabras.'));
+}
+function fyPrograms(d,hot){
+    const cards=[], chosen=new Set(),lang=node('select'),order=node('select'),note=node('small');
+    sfOptions(lang,'Idioma de resultados',[['','Todos'],...Array.from(new Set(d.items.map(x=>x.language).filter(Boolean))).sort().map(v=>[v,v.toUpperCase()])]);
+    sfOptions(order,'Ordenar',[['base','Orden de Fyyd'],['title','Título A–Z'],['date','Más recientes'],['count','Más episodios']]);
+    function draw(){
+        const rows=cards.filter(({it})=>(!lang.value||it.language===lang.value)&&(!chosen.size||it.cats.some(id=>chosen.has(fyCategories[id]))));
+        if(order.value==='title')rows.sort((a,b)=>a.it.name.localeCompare(b.it.name,'es'));
+        if(order.value==='date')rows.sort((a,b)=>b.it.date.localeCompare(a.it.date));
+        if(order.value==='count')rows.sort((a,b)=>b.it.count-a.it.count);
+        list.replaceChildren(...rows.map(r=>r.el));list.scrollLeft=0;
+        note.textContent=rows.length?rows.length+' de '+cards.length+' programas · Filtros sobre esta lista.':'Sin coincidencias en esta lista. Restablece los filtros o busca otro título.';
+    }
+    const pane=apPane(apOptions,k=>chosen.has(k),()=>{chosen.clear();lang.value='';order.value='base';draw();},k=>{if(chosen.has(k))chosen.delete(k);else chosen.add(k);draw();});
+    const fields=node('div','','pi-first-row');fields.append(apField('Idioma',lang),apField('Ordenar',order));pane.append(fields);apSet(pane);
+    const list=node(hot?'div':'ul','',hot?'sf-rail':'directory-results');
+    if(hot){
+        const h=node('div','','sf-cap');h.append(node('strong','Destacados · '+fyLang.selectedOptions[0].text));
+        for(const [text,dir] of [['‹',-1],['›',1]]){
+            const b=node('button',text,'quiet');b.type='button';b.setAttribute('aria-label',dir<0?'Anteriores':'Siguientes');b.onclick=()=>list.scrollBy({left:dir*list.clientWidth*.85,behavior:'smooth'});h.append(b);
+        }
+        sfOut.append(h,node('small','Actividad de los últimos ocho días según Fyyd.'));
+    }else list.id='sf-results';
+    sfOut.append(list,note);
+    for(const it of d.items){
+        const p={...it,entry:it.key,provider:'podcastindex',meta:{host:it.host}};
+        const el=hot?node('article'):RadioDirectoryUI.entry(p,[it.author,it.host]);
+        const b=node('button',hot?'':it.owned?'✓ Añadido':'Ver ficha',hot?'':'quiet');
+        b.type='button';b.onclick=()=>sfFetch('pick',it.key,d.batch);
+        if(hot){
+            const pic=node('span','','sf-pic');pic.append(node('span',it.name.slice(0,2).toUpperCase()));
+            if(it.logo){
+                const img=node('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();
+                RPPrivacy.artwork(img,it.logo,p);pic.append(img);
+            }
+            b.append(pic,node('strong',it.name),node('small',it.owned?'✓ En tu biblioteca':it.author||it.host));
+        }else{
+            el.classList.add('pi-result');
+            const title=node('button',it.name,'pi-title');title.type='button';title.onclick=b.onclick;title.disabled=it.owned;
+            el.querySelector('strong').replaceWith(title);
+            el.append(node('small',[it.language,it.date,it.count?it.count+' ep.':''].filter(Boolean).join(' · '),'pi-meta'));
+        }
+        b.disabled=it.owned;el.append(b);cards.push({it,el});
+    }
+    draw();
+}
+
+const rssBox=node('section','','rss-box'), rssName=node('input'),rssFind=node('button','Buscar','quiet'),rssWeb=node('a','Buscar en toda la web ↗','sf-link');
+rssName.type='search';rssName.maxLength=80;rssName.placeholder='Nombre del podcast';rssName.setAttribute('aria-label','Nombre del podcast');
+rssFind.type='button';rssWeb.target='_blank';rssWeb.rel='noopener noreferrer';
+const rssLine=node('div','','rss-line');
+rssLine.append(rssName,rssFind);
+rssBox.append(node('strong','Buscar por nombre · Feedly'),rssLine,rssWeb,node('small','Buscar envía el título a Feedly. El enlace externo abre Google sin limitar la búsqueda a ningún sitio. Copia la dirección del programa y pégala debajo.'),node('strong','URL del programa, página web o RSS'));
+rssBox.hidden=true;sfForm.before(rssBox);
+function rssUpdate(){
+    const q=rssName.value.trim();
+    if(q.length<2||/:\/\/|@|^www\./i.test(q)){rssWeb.removeAttribute('href');rssFind.disabled=true;}
+    else{rssWeb.href='https://www.google.com/search?q='+encodeURIComponent('"'+q+'" podcast RSS');rssFind.disabled=false;}
+}
+rssName.oninput=()=>{if(saving)return;$('pod-find').value=rssName.value;sfRun++;sfGo.disabled=false;sfOut.replaceChildren();rssUpdate();};
+rssName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rssFind.click();}};
+rssFind.onclick=()=>{if(!saving)sfFetch('rsssearch',rssName.value.trim());};
+function rssResults(d){
+    sfOut.append(node('h3',d.source==='Feedly'?'Resultados de Feedly':'RSS publicados por la página'));
+    if(!d.rssList.length){sfOut.append(node('p','Sin resultados. Puedes buscar en toda la web y pegar el enlace del programa.'));return;}
+    sfOut.append(node('small','Elige un feed para comprobar si contiene episodios de audio.'));
+    const list=node('ul','','directory-results');
+    for(const item of d.rssList){
+        const row=RadioDirectoryUI.entry(item,[item.address||'Sin RSS público compatible']);
+        const open=node('button',item.owned?'Ya añadido':'Ver ficha','quiet');
+        open.type='button';open.disabled=!item.key||item.owned;
+        open.onclick=()=>sfFetch('pick',item.key,d.batch);row.append(open);list.append(row);
+    }
+    sfOut.append(list);
+}
+
+function sfSwitch(){
+    fyTools.hidden=true;sfForm.hidden=false;
+    stopIndexSearch();sfRun++;sfGo.disabled=false;
+    const pi=sfSource.value==='pi', url=sfSource.value==='url';
+    rssBox.hidden=!url;
+    if(url){rssName.value=$('pod-find').value;rssUpdate();}
+    pickerBody.hidden=!pi;$('pi-detail').hidden=true;sfPanel.hidden=pi;sfOut.replaceChildren();
+    sfReturn=null;apSet(null);sfLast=null;sfPanel.scrollTop=0;
+    if(pi){filterDirectory(true);return;}
+    sfInput.type=url?'url':'search';sfInput.maxLength=url?2048:80;
+    sfInput.value=url?sfAddress:$('pod-find').value;
+    sfInput.placeholder=url?'https://… (RSS, web, iVoox o Apple)':'Título o autor';
+    sfGo.textContent=url?'Vista previa':'Buscar';
+    sfNote.textContent=url?'Solo enlaces públicos. El servidor consultará la dirección, sus redirecciones y el RSS anunciado. Los enlaces de Apple usan iTunes. No pegues enlaces privados.':'Al abrir Apple se consulta el top del país y categoría elegidos. Buscar envía el texto a Apple. Novedades consulta los datos del top. Las fichas leen el RSS. Se reutilizan hasta tres resultados de búsqueda durante 10 min en esta sesión. El país se recuerda en este dispositivo.';
+    if(sfSource.value==='fyyd'){
+        if(!fyLive){fyDemo();return;}
+        fyTools.hidden=false;
+        sfNote.textContent='Fyyd recibe el idioma de los destacados al abrir esta pestaña y el título al buscar. Las fichas consultan el RSS del editor. Las portadas externas dependen de tus permisos. Destacados en caché hasta 24 h y búsquedas durante 10 min.';
+        const policy=node('a','Privacidad de Fyyd ↗','sf-link');policy.href='https://fyyd.de/privacy-policy';policy.target='_blank';policy.rel='noopener noreferrer';sfNote.append(policy);
+        fyStart();return;
+    }
+    if(url){if(!rssName.value)sfInput.focus();}else sfFetch('chart',sfGenre.value);
+}
+
+sfInput.oninput=()=>{
+    if(sfSource.value==='url'){sfAddress=sfInput.value;rssUpdate();}
+    else $('pod-find').value=sfInput.value;
+    sfRun++;sfOut.replaceChildren();sfGo.disabled=false;
+    if(sfSource.value==='apple')apChart();else if(sfSource.value==='fyyd')apSet(null);
+};
+sfForm.onsubmit=e=>{e.preventDefault();if(sfSource.value==='fyyd'&&!fyLive)return;sfFetch(sfSource.value==='url'?'preview':sfSource.value==='fyyd'?fyMode.value:sfSource.value,sfInput.value.trim());};
+async function sfFetch(operation,value,batch=''){
+    sfReturn=(sfSource.value==='url'?operation==='pick':['apple','fyyd'].includes(sfSource.value))&&['pick','preview','recent'].includes(operation)?
+        {pane:sfBrowse.firstChild,nodes:[...sfOut.childNodes],top:sfPanel.scrollTop,left:sfOut.querySelector('.sf-rail')?.scrollLeft||0,active:document.activeElement}:null;
+    if(operation!=='preview')sfLast=null;
+    if(operation==='chart'||operation==='apple')apChart();
+    if(operation==='preview'||operation==='pick'||operation.startsWith('fy'))apSet(null);
+    const n=++sfRun;
+    rssFind.disabled=true;sfPanel.scrollTop=0;sfOut.textContent='Consultando…';sfGo.disabled=true;
+    try{
+        const body=new URLSearchParams({operation,value,batch,scope:sfScope.value,market:sfMarket.value,csrf:$('directory-dialog').dataset.csrf});
+        const r=await fetch('index.php?account=fuentes',{method:'POST',body});
+        const d=await r.json();
+        if(n!==sfRun||!picker.open)return;
+        if(!r.ok||d.error)throw new Error(d.error||'No se pudo completar la consulta.');
+        sfOut.replaceChildren();
+        if(d.rssList){rssResults(d);return;}
+        if(d.chart){sfPaintChart(d);return;}
+        if(operation==='fyepisodes'){fyEpisodes(d);return;}
+        if(operation==='fyhot'||operation==='fyyd'){
+            fyPrograms(d,operation==='fyhot');
+            if(!d.items.length)for(const opt of sfSource.options)if(opt.value!=='fyyd')sfButton(opt.text,()=>{sfSource.value=opt.value;sfSwitch();});
+            return;
+        }
+        if(d.items){
+            const results=node('ul','','directory-results');
+            results.id='sf-results';
+            results.setAttribute('aria-label',operation==='fyyd'?'Resultados de Fyyd':'Resultados de Apple Podcasts');
+            sfOut.append(results);
+            for(const item of d.items){
+                const row=RadioDirectoryUI.entry({...item,entry:item.key,provider:'podcastindex',meta:{host:item.host}},[item.author||item.host]);
+                row.classList.add('pi-result');
+                row.querySelector('small').classList.add('pi-summary');
+                const title=node('button',item.name,'pi-title'), open=node('button','Ver ficha','quiet');
+                title.type=open.type='button';
+                open.setAttribute('aria-label','Ver ficha de '+item.name);
+                title.onclick=open.onclick=()=>sfFetch('pick',item.key,d.batch);
+                row.querySelector('strong').replaceChildren(title);
+                if(item.owned){open.textContent='✓ Añadido';open.disabled=title.disabled=true;open.setAttribute('aria-label','Ya en tu biblioteca');}
+                row.append(open);
+                const details=[item.language,item.genre,item.explicit==="yes"?"Explícito":"",item.count>0?item.count+' ep.':'',item.date,item.author?item.host:''].filter(Boolean);
+                if(details.length)row.append(node('small',details.join(' · '),'pi-meta'));
+                results.append(row);
+            }
+            if(d.items.length){sfSort(d.items,results,operation==='recent');}
+            if(operation==='recent'){sfBack();sfOut.prepend(sfOut.lastChild);}
+            if(!d.items.length){
+                sfOut.append(node('p','Sin resultados con RSS público.'));
+                for(const opt of sfSource.options)if(opt.value!==sfSource.value&&(opt.value!=='fyyd'||fyLive))sfButton(opt.text,()=>{sfSource.value=opt.value;sfSwitch();});
+            }
+            return;
+        }
+        sfBack();
+        const p=d.show,img=node('img','','station-logo logo-frame');
+        img.alt='';img.referrerPolicy='no-referrer';RPPrivacy.artwork(img,p.logo,p);
+        sfOut.append(img,node('h3',p.name),node('p',p.author||'Autor desconocido'),node('p',p.description||'Sin descripción'),
+          node('p',p.directory+' · RSS en '+p.meta.host),node('p',d.count+(d.count===1000?' o más':'')+' episodios en el feed · Último: '+(d.date||'sin fecha')));
+        sfButton('Confirmar suscripción',async()=>{
+            if(saving)return;
+            rssName.disabled=fyHot.disabled=fyMode.disabled=fyLang.disabled=sfScope.disabled=sfMarket.disabled=sfGenre.disabled=sfTop.disabled=sfSource.disabled=sfInput.disabled=sfGo.disabled=true;
+            sfOut.textContent='Guardando…';
+            try{
+                await editPodcast('confirm',{value:d.token});
+                picker.close();
+            }catch(e){sfOut.textContent=e.message;}
+            finally{rssName.disabled=fyHot.disabled=fyMode.disabled=fyLang.disabled=sfScope.disabled=sfMarket.disabled=sfGenre.disabled=sfTop.disabled=sfSource.disabled=sfInput.disabled=sfGo.disabled=false;}
+        });
+    }catch(e){if(n===sfRun){sfOut.textContent=e instanceof SyntaxError?'Respuesta no válida. Vuelve a intentarlo.':e.message;sfBack();}}
+    finally{if(n===sfRun){sfGo.disabled=false;rssUpdate();}}
+}
+picker.addEventListener('close',()=>{sfLast=sfReturn=null;sfRun++;sfPanel.hidden=true;sfSource.value='pi';sfOut.replaceChildren();sfAddress='';rssName.value='';rssUpdate();sfInput.value='';restartOnOpen=true;});
+
 $('pod-add').addEventListener('click', () => {
     pickerBody.hidden=false;$('pi-detail').hidden=true;
     discovery.open();

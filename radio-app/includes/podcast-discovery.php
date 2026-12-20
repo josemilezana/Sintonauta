@@ -207,6 +207,7 @@ function pi_total(PDO $db,array $info,array $options,array $filters,string $coll
     if ($match!=='' && !$criteria[0] && !$cats) {
         $from='terms'; $where=['terms MATCH ?','rowid<=?']; $args=[$match,(int)$info['max_official']];
     }
+    if(!empty($info['snpi']))$where[]=($from==='terms'?'rowid':'f.id').' NOT IN (SELECT id FROM snpi.hidden)';
     $n=(int)pi_statement($db,'SELECT count(*) FROM '.$from.($where?' WHERE '.implode(' AND ',$where):''),$args)->fetchColumn();
     if (is_dir($dir) || @mkdir($dir,0700)) radio_write_file($file,json_encode(['key'=>$key,'n'=>$n]));
     return $n;
@@ -306,6 +307,7 @@ function pi_home_page(PDO $db,array $info,array $params): array
     }
     $day=new DateTimeImmutable('today',new DateTimeZone('UTC'));
     $criteria=pi_predicates($f,'',$day);
+    if(!empty($info['snpi']))$criteria[0][]='f.id NOT IN (SELECT id FROM snpi.hidden)';
     $criteria[0][]='f.id<=?';$criteria[1][]=(int)$info['max_official'];
     $sig=substr(hash('sha256',json_encode(['home-suggest-v1',$rev,$day->format('Y-m-d'),$f])),0,20);
     $last=null;$after=$params['after']??'0';
@@ -402,6 +404,7 @@ function pi_page(PDO $db,array $info,array $params,string $q): array
     $facetIndex=$match==='' && in_array($collection,['','surprise'],true) ? pi_filter_index($f,$options) : '';
     $response['total']=pi_total($db,$info,$options,$f,$collection,$criteria,$match,$day->format('Y-m-d'),$facetIndex);
     if (!$response['total']) return $response;
+    if(!empty($info['snpi']))$criteria[0][]='f.id NOT IN (SELECT id FROM snpi.hidden)';
     $groups=[];
     $large=$response['total']>50000;
     foreach ($bands as $band) {
@@ -444,7 +447,7 @@ function pi_page(PDO $db,array $info,array $params,string $q): array
             $ids=pi_slice($db,$rules,$search,$cats,$rank?'newest':$column,$rank || $desc,$band,
                           $cursor,$seed,$limit,$response['total'],$idx);
         }
-        foreach ($ids as $id) $page[]=[(int)$id,$i];
+        foreach ($ids as $id) $page[(int)$id]=[(int)$id,$i];
     }
     if (count($page)>PODCAST_SNAPSHOT_PAGE) {
         array_pop($page); [$id,$band]=end($page); $response['next']=$sig.'.'.$band.'.'.$id;

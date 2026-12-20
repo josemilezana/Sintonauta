@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+define('SF_FYYD_ENABLED', getenv('SINTONAUTA_FYYD') !== '0');
 require __DIR__.'/includes/auth.php';
 if ($guest && $access) $user=radio_listener();
 // Los clientes antiguos también deben respetar la descarga directa.
@@ -126,14 +127,14 @@ if ($access) {
 $savedNavigation = $user['navigation'] ?? [];
 $section = 'home'; // Inicio siempre es la entrada predeterminada.
 ?><!doctype html>
-<html lang="es"<?=$showGate ? '' : ' class="has-dock"'?>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#192e2a"><title>Sintonauta · Radio y podcasts</title><link rel="icon" href="assets/icon.svg?v=1.0.4" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=1.0.4"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/privacidad.css?v=1.0.4"><link rel="stylesheet" href="assets/app.css?v=1.0.4"><?php if ($access && !$showGate): ?><link rel="stylesheet" href="assets/podcast-discovery.css?v=0.9.2"><link rel="stylesheet" href="assets/navigation.css?v=0.9.1"><link rel="stylesheet" href="assets/home.css?v=1.1.0-dev5"><link rel="stylesheet" href="assets/stats.css?v=1.3.0"><link rel="stylesheet" href="assets/podcast-tools.css?v=1.2.0-dev3"><?php endif; ?><?php if ($showGate && $page==='login'): ?>
+<html lang="es"<?=$showGate ? '' : ' class="has-dock"'?>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#192e2a"><title>Sintonauta · Radio y podcasts</title><link rel="icon" href="assets/icon.svg?v=1.0.4" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-192.png?v=1.0.4"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="assets/privacidad.css?v=1.0.4"><link rel="stylesheet" href="assets/app.css?v=1.0.4"><?php if ($access && !$showGate): ?><link rel="stylesheet" href="assets/podcast-discovery.css?v=1.4.0"><link rel="stylesheet" href="assets/navigation.css?v=0.9.1"><link rel="stylesheet" href="assets/home.css?v=1.1.0-dev5"><link rel="stylesheet" href="assets/stats.css?v=1.3.0"><link rel="stylesheet" href="assets/podcast-tools.css?v=1.2.0-dev3"><?php endif; ?><?php if ($showGate && $page==='login'): ?>
 <link rel="stylesheet" href="assets/instalar.css?v=1.0.4">
 <script src="assets/instalar.js?v=1.0.4" defer></script>
 <?php endif; ?><script src="assets/atras.js?v=1.0.4" defer></script><link rel="stylesheet" href="assets/acceso.css?v=1.0.4"><link rel="stylesheet" href="assets/derechos.css?v=1.0.4">
 <script id="sn-policy" type="application/json"><?=json_encode($access?sn_public_policy()+['external'=>$user['external_art']['enabled']??true,'cleared'=>$user['history_cleared']??0]:null,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?></script>
 <script defer src="assets/politica.js?v=1.3.0"></script><script defer src="assets/derechos.js?v=1.0.4"></script><link rel="stylesheet" href="assets/home-login.css?v=1.2.0-dev6"><script src="assets/home-login.js?v=1.2.0-dev6" defer></script></head>
 <body<?=$guest?' class="guest"':''?>><?php if($showGate): ?>
-<header<?= $page === 'login' ? ' class="login-header"' : '' ?>><a class="brand" href="./"><img src="assets/icon.svg?v=1.0.4" alt="" width="31" height="31" class="rp-mark"> Sintonauta <small class="brand-version">v1.3.2</small></a>
+<header<?= $page === 'login' ? ' class="login-header"' : '' ?>><a class="brand" href="./"><img src="assets/icon.svg?v=1.0.4" alt="" width="31" height="31" class="rp-mark"> Sintonauta <small class="brand-version">v1.4.0</small></a>
 <?php if ($page === 'login'): ?>
 <a class="github-link sn-github" href="https://github.com/josemilezana/Sintonauta" target="_blank" rel="noopener noreferrer" title="GitHub · Código fuente" aria-label="Ver Sintonauta en GitHub"><img src="assets/vendor/mark-github-24.svg" width="24" height="24" alt=""></a>
 <?php endif; ?>
@@ -191,7 +192,7 @@ $section = 'home'; // Inicio siempre es la entrada predeterminada.
     <section id="podcast-catalog" class="stations" aria-label="Mis podcasts"></section>
   </div>
 </div>
-<dialog class="catalog-dialog" id="pod-picker" aria-labelledby="pod-title">
+<dialog class="catalog-dialog" id="pod-picker" data-fyyd="<?=SF_FYYD_ENABLED?'1':'0'?>"  aria-labelledby="pod-title">
   <div class="directory-header">
     <div class="pi-heading"><img src="assets/icon-192.png" width="36" height="36" alt=""><div><h2 class="directory-title" id="pod-title" tabindex="-1" autofocus>Añadir podcast</h2><p>Podcast Index</p></div></div>
     <button type="button" id="pod-close" class="exit-icon" aria-label="Cerrar buscador de podcasts" title="Cerrar buscador de podcasts"><?=$exitIcon?></button>
@@ -356,6 +357,7 @@ foreach ($tabs as $name => [$id, $label, $path]): ?>
 <script src="assets/downloads.js?v=1.0.4" defer></script><script src="assets/accounts.js?v=1.0.4" defer></script><script src="assets/opml.js?v=1.3.0" defer></script>
 <script src="assets/access.js?v=0.5.4" defer></script>
 <?php require_once __DIR__.'/includes/podcasts.php'; ?><script id="podcast-data" type="application/json"><?=json_encode(podcast_display_collection($user,$podcastIds),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE)?></script>
-<script id="station-data" type="application/json"><?=json_encode($stations,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE)?></script><script src="assets/vendor/hls.min.js" defer></script><script src="assets/filters.js?v=0.2.2" defer></script><script src="assets/radio-live.js?v=1.0.4" defer></script><script src="assets/app.js?v=1.2.0-dev3" defer></script><script src="assets/dial-controls.js?v=0.9.0" defer></script><script src="assets/directory.js?v=1.0.4" defer></script><script src="assets/presence.js?v=1.0.4" defer></script><script src="assets/podcast-library.js?v=1.2.0-dev1" defer></script><script src="assets/episode-actions.js?v=1.2.0-dev1" defer></script><script src="assets/podcast-filter-controls.js?v=0.9.2" defer></script><script src="assets/podcast-discovery.js?v=1.0.4" defer></script><script src="assets/podcast-tools.js?v=1.2.0-dev3" defer></script><script src="assets/podcasts.js?v=1.3.0" defer></script><script src="assets/navigation.js?v=1.1.0-dev2" defer></script><script src="assets/stats.js?v=1.3.0" defer></script><script src="assets/home.js?v=1.3.0" defer></script>
+<script id="station-data" type="application/json"><?=json_encode($stations,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE)?></script><script src="assets/vendor/hls.min.js" defer></script><script src="assets/filters.js?v=0.2.2" defer></script><script src="assets/radio-live.js?v=1.0.4" defer></script><script src="assets/app.js?v=1.2.0-dev3" defer></script><script src="assets/dial-controls.js?v=0.9.0" defer></script><script src="assets/directory.js?v=1.0.4" defer></script><script src="assets/presence.js?v=1.0.4" defer></script><script src="assets/podcast-library.js?v=1.2.0-dev1" defer></script><script src="assets/episode-actions.js?v=1.2.0-dev1" defer></script><script src="assets/podcast-filter-controls.js?v=0.9.2" defer></script><script src="assets/podcast-discovery.js?v=1.0.4" defer></script><script src="assets/podcast-tools.js?v=1.2.0-dev3" defer></script><script src="assets/podcasts.js?v=1.4.0" defer></script><script src="assets/navigation.js?v=1.1.0-dev2" defer></script><script src="assets/stats.js?v=1.3.0" defer></script><script src="assets/home.js?v=1.3.0" defer></script>
 <?php endif; ?><?php require __DIR__.'/includes/legal.php'; ?></body></html>
+
 

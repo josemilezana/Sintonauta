@@ -561,6 +561,9 @@ function radio_account_action(string $action, array $fields, ?array $config): ar
                 return ['saved'=>true];
             });
         case 'listening_point': return radio_save_listening_point($fields['point'] ?? null,$fields);
+        case 'fuentes':
+            require_once __DIR__.'/fuentes.php';
+            return sf_request($fields);
         case 'opml_export':
         case 'opml':
             require_once __DIR__.'/opml.php';
@@ -586,6 +589,7 @@ function radio_account_action(string $action, array $fields, ?array $config): ar
                 if (!isset($catalog[$id]) && !($fromIndex && in_array($operation, ['remove','move'], true))) {
                     throw new RadioAccountError('Podcast desconocido.',400);
                 }
+                if($operation==='add')sn_pi_guard($catalog,$ids,$id);
                 $position = array_search($id,$ids,true);
                 $error = null;
                 switch ($operation) {

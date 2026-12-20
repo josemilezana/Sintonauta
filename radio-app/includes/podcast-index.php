@@ -97,7 +97,7 @@ function podcast_index_addresses(string $host): array
     return $addresses;
 }
 
-function podcast_index_feed_body(string $url, ?bool &$viaIvoox=null): string
+function podcast_index_feed_body(string $url, ?bool &$viaIvoox=null, ?string &$resolved=null): string
 {
     $viaIvoox=false;
     $deadline = microtime(true) + 15;
@@ -128,7 +128,7 @@ function podcast_index_feed_body(string $url, ?bool &$viaIvoox=null): string
         $redirect = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
         curl_close($ch);
         if (!$ok) break;
-        if ($status === 200) return $body;
+        if ($status === 200) { $resolved=$url; return $body; }
         if (!in_array($status, [301,302,303,307,308], true) || !$redirect) break;
         $url = $redirect;
     }

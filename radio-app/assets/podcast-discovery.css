@@ -92,12 +92,12 @@
 .pi-chips {flex-wrap:wrap;gap:4px}
 .pi-chips button {max-width:100%;overflow-wrap:anywhere;border:1px solid #bccbb6;background:#e6eddd;border-radius:18px;font-size:12px;padding:5px 9px;color:var(--ink)}
 #pod-options[aria-busy=true] {opacity:.55}
-#pod-options .pi-result {row-gap:2px}
-#pod-options .pi-result>.directory-thumb {grid-column:1;grid-row:1}
-#pod-options .pi-result>div {grid-column:2;grid-row:1}
-#pod-options .pi-result>button,#pod-options .pi-result>a {grid-column:3;grid-row:1}
-#pod-options .pi-meta {grid-column:2/-1;grid-row:2;line-height:1.3;font-size:11px;margin:0}
-#pod-options .pi-title {min-height:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;font-weight:700}
+:is(#pod-options,#sf-results) .pi-result {row-gap:2px}
+:is(#pod-options,#sf-results) .pi-result>.directory-thumb {grid-column:1;grid-row:1}
+:is(#pod-options,#sf-results) .pi-result>div {grid-column:2;grid-row:1}
+:is(#pod-options,#sf-results) .pi-result>button,:is(#pod-options,#sf-results) .pi-result>a {grid-column:3;grid-row:1}
+:is(#pod-options,#sf-results) .pi-meta {grid-column:2/-1;grid-row:2;line-height:1.3;font-size:11px;margin:0}
+:is(#pod-options,#sf-results) .pi-title {min-height:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;font-weight:700}
 .pi-title:hover {text-decoration:underline}
 .pi-detail {padding:var(--catalog-side);overflow:auto}
 .pi-detail p {font-size:14px;overflow-wrap:anywhere}
@@ -111,7 +111,7 @@
     .pi-subject {padding-inline:8px;min-height:36px}
     .pi-toolbar {gap:5px}
     .pi-toolbar label {font-size:12px}
-    #pod-options .pi-summary {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    :is(#pod-options,#sf-results) .pi-summary {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 }
 .pi-jump[data-up=true] #pi-result-count {display:none}
 @media(min-width:980px) and (min-height:620px){
@@ -124,3 +124,82 @@
     #pi-layout:has(#pi-panel[hidden]) {grid-template-columns:1fr}
     #pi-filter-column:has(#pi-panel[hidden]) {display:none}
 }
+
+
+#pod-picker .directory-header{display:flex;flex-wrap:wrap;row-gap:6px;height:auto}
+#pod-picker .sf-tabs{display:flex;flex:1 0 100%;min-width:0;margin:0;padding:0;border:0;gap:5px}
+#pod-picker .sf-tabs button{line-height:1.1;font-family:inherit;font-size:clamp(11px,3vw,13px);font-weight:600;min-height:33px;padding:5px clamp(6px,2vw,13px);border:1px solid var(--line);border-radius:18px;background:transparent;color:var(--ink);cursor:pointer}
+#pod-picker .sf-tabs button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+#pod-picker .sf-panel{min-height:0;flex:1}
+.sf-panel form{display:flex;align-items:center;gap:7px}
+.sf-panel form input{min-width:0;min-height:42px;border-radius:12px;background:white;border:1px solid #9caca0;color:var(--ink);font:inherit;font-size:16px;padding:8px 12px;box-sizing:border-box}
+.sf-panel form button{flex:none}
+#pod-picker .sf-panel>p{font-size:12px;color:#52635b;margin:8px 0;line-height:1.4}
+#sf-results .directory-entry{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:2px 10px}
+#sf-results .pi-title{overflow-wrap:anywhere;cursor:pointer;font-size:15px}
+#sf-results .pi-meta{overflow-wrap:anywhere}
+@media(max-width:370px){#pod-picker .sf-tabs button{padding-inline:5px;font-size:11px}#pod-picker .sf-tabs{gap:3px}#sf-results .quiet{padding-inline:7px;font-size:12px}}
+
+#pod-picker .sf-browse:not([hidden]),#pod-picker .sf-sort,.sf-cap{display:flex;align-items:center;gap:6px;margin:10px 0}
+#pod-picker .sf-browse select,#pod-picker .sf-sort select{flex:1;min-width:0;padding:7px 5px;color:var(--ink);background:white;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;min-height:36px}
+#pod-picker .sf-browse button{background:var(--ink);color:white;white-space:nowrap;padding-inline:10px}
+.sf-cap strong{flex:1;font-size:15px}
+#pod-picker .sf-cap button{font-size:21px;line-height:1;padding:4px 11px}
+.sf-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 1px 14px;margin-bottom:8px}
+.sf-rail article{flex:0 0 clamp(114px,32vw,150px);min-width:0;scroll-snap-align:start}
+#pod-picker .sf-rail button{display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.sf-pic{display:grid;place-items:center;position:relative;aspect-ratio:1;border-radius:13px;overflow:hidden;background:#e4ecdf;font-size:28px}
+.sf-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sf-pic b{position:absolute;bottom:0;left:0;padding:5px 9px;border-radius:0 10px 0 0;background:#192e2a;color:white;font-size:16px}
+.sf-rail strong,.sf-rail small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:1.25;margin-top:8px}
+.sf-rail small{font-size:12px;color:#52635b;-webkit-line-clamp:1;margin-top:4px}
+#pod-picker .sf-link{margin:6px 0 0;font-size:12px}
+#pod-picker .sf-panel>div>small{font-size:12px;color:#52635b}
+
+#pod-picker .sf-extra{font-size:13px;margin:6px 0;color:var(--ink)}
+#pod-picker .sf-extra summary{cursor:pointer;padding:5px 0}
+#pod-picker .sf-extra div{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px}
+#pod-picker .sf-extra select,#pod-picker .sf-extra input,#pod-picker .sf-scope{min-width:0;border:1px solid var(--line);border-radius:10px;padding:7px;color:var(--ink);background:white;font:inherit;font-size:13px;min-height:36px}
+#pod-picker .sf-scope{flex:0 0 23%;max-width:116px}
+#pod-picker .sf-panel form input{flex:1}
+#pod-picker .sf-panel .sf-controls{display:flex;flex-wrap:wrap;gap:7px;margin:5px 0 10px}
+#pod-picker .sf-controls button{font-weight:600;background:#e6eddd}
+#pod-picker .sf-rail .sf-owned{display:block;color:#175c49;font-size:12px;font-weight:700}
+#pod-picker .sf-panel .sf-link{display:block}
+#pod-picker .sf-panel [hidden]{display:none!important}
+
+#pod-picker .ap-layout{min-width:0}
+#pod-picker .ap-output{min-width:0;overflow-wrap:anywhere}
+#pod-picker .ap-sidebar{background:#f5f6ef;border:1px solid var(--line);border-radius:13px;padding:8px 14px 14px;margin:6px 0 12px}
+#pod-picker .ap-sidebar .pi-section-head strong{font-size:16px;letter-spacing:-.25px}
+#pod-picker .ap-sidebar label{min-width:0}
+#pod-picker .ap-sidebar :is(select,input){width:100%;height:42px}
+#pod-picker .ap-sidebar .pi-other[open] summary svg{transform:rotate(180deg)}
+#pod-picker .ap-sidebar>.pi-panel>.quiet{width:100%;min-height:36px}
+#pod-picker .ap-output .pi-toolbar select{width:100%}
+@media(min-width:980px) and (min-height:620px){
+ #pod-picker .ap-layout:not(.ap-single){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;margin-top:12px}
+ #pod-picker .ap-sidebar{margin:0;align-self:start;padding:8px 16px 16px}
+}
+@media(max-width:979px),(max-height:619px){
+ #pod-picker .ap-sidebar{padding-inline:10px}
+ #pod-picker .ap-sidebar .pi-subject{font-size:12px;padding-inline:8px}
+}
+#pod-picker .ap-sidebar .pi-reset{border:0;background:transparent;box-shadow:none;padding:3px 4px;min-height:34px;color:#465f51;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+#pod-picker .ap-sidebar button.pi-subject{font-weight:600;min-height:35px;padding:5px 10px}
+
+#pod-picker .sf-tabs{flex-wrap:wrap}
+@media(max-width:390px){#pod-picker .sf-tabs button{font-size:11px;padding-inline:5px}}
+
+#pod-picker .fy-tools:not([hidden]){display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#pod-picker .fy-tools select{flex:1;min-width:0;background:white;color:var(--ink);border:1px solid #a4b1a8;border-radius:8px;font:inherit;font-size:13px;padding:6px;min-height:38px}
+#pod-picker .fy-tools button{padding:5px 8px;font-size:12px}
+#pod-picker .sf-rail button:disabled{opacity:.78;cursor:default}
+#pod-picker .ap-output .directory-entry>div{min-width:0;flex:1}
+
+#pod-picker .rss-box:not([hidden]){display:grid;gap:8px;margin:0 0 7px}
+#pod-picker .rss-box small{font-size:12px;color:#52635b;line-height:1.45;margin:0 0 8px}
+#pod-picker .rss-box .sf-link{justify-self:start;margin:0;font-size:13px}
+#pod-picker .rss-box .sf-link:not([href]){color:var(--muted);text-decoration:none}
+#pod-picker .rss-line{display:flex;gap:7px;align-items:center}
+#pod-picker .rss-line input{flex:1;min-width:0;border:1px solid #9caca0;border-radius:12px;font:inherit;font-size:16px;min-height:42px;padding:8px 12px}

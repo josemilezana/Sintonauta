@@ -10,7 +10,7 @@ session_write_close();
 $file = __DIR__.'/includes/sintonauta-source.zip';
 if (!is_file($file) || is_link($file)) { http_response_code(503); exit; }
 header('Content-Type: application/zip');
-header('Content-Disposition: attachment; filename="Sintonauta-fuentes-v1.2.0-dev6.zip"');
+header('Content-Disposition: attachment; filename="Sintonauta-fuentes-v1.4.0.zip"');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 header('Content-Length: '.filesize($file));

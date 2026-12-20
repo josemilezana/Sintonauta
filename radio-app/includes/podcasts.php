@@ -288,7 +288,7 @@ function podcast_load(array $show, int $ttl=900): array {
  if(!is_dir($dir)) @mkdir($dir,0700);
  $result=podcast_cached_source(podcast_cache_file($show),static function() use ($show): array {
   if (($show['provider'] ?? '') === 'podcastindex') {
-   $body = podcast_index_feed_body($show['feed'],$viaIvoox);
+   $body = podcast_index_feed_body($show['feed'],$viaIvoox,$resolved);
    if ($viaIvoox) $show['meta']['host']='iVoox';
   } else {
    $ch=curl_init($show['feed']);$body='';
@@ -296,7 +296,9 @@ function podcast_load(array $show, int $ttl=900): array {
    $ok=curl_exec($ch);$code=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
    if($ok===false || $code!==200)throw new RuntimeException('La fuente no está disponible. Prueba de nuevo o abre su web.');
   }
-  return podcast_parse($body,$show);
+  $parsed=podcast_parse($body,$show);
+  if(isset($resolved)&&!empty($parsed['episodes'])&&empty($show['opmlImported']))sn_pi_observe($show['feed'],$resolved);
+  return $parsed;
  },$ttl,5);
  // Una copia en caché también debe respetar el permiso actual.
  rp_check_ivoox($result['show']??$show);

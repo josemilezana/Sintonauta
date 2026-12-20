@@ -357,6 +357,9 @@ def main():
             with ready.open('rb') as f:
                 os.fsync(f.fileno())
             os.replace(ready,target)
+            if str(target).endswith('.v2.sqlite'):
+                import subprocess
+                subprocess.run([os.environ.get('SINTONAUTA_PHP','php'),'-d','memory_limit=512M',str(INCLUDES/'sn-pi-build.php'),str(INCLUDES.parent),str(target)],check=True)
             say(f'Catálogo listo. {info["official"]} fichas de Podcast Index. {target} ({target.stat().st_size/1e9:.2f} GB).')
             try:
                 clear_pending(pending)

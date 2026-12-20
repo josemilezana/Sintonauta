@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 · December 20, 2026
+
+Podcast Index remains the default. Apple Podcasts and Fyyd have separate charts and search views. Find public RSS feeds by URL, page metadata or name using Feedly. Preview a feed before subscribing. Duplicate checks preserve existing subscriptions and keep separate feeds independent. Android remains at 1.0.4.
+
 ## 1.3.2 · December 19, 2026
 
 - **Android Auto consolidation (Android 1.0.4, version code 8).** New episodes from cached subscriptions, habitual stations and favourite episodes; personal-library voice media search; next/previous controls for the personal dial and queue, and 30-second seek for single episodes.

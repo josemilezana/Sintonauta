@@ -5,6 +5,7 @@ The operator selects a server. Different actions involve different services.
 | Action | Request destination | Stored data |
 | --- | --- | --- |
 | Find podcasts | The server queries its local Podcast Index copy. | Imported catalog and per-account search preferences. |
+| Additional podcast sources | Opening Apple Podcasts or Fyyd requests charts for the selected market, category or language. Submitted searches reach the chosen directory through the server. Feed name searches use Feedly. The optional Google link sends the query directly from the browser when clicked. Previewing a page or feed contacts its provider. Results may be cached temporarily. Subscription records retain feed URLs and source information. External artwork can disclose the device IP address. | Temporary results and saved subscriptions. |
 | Check episodes or updates | The server may fetch publisher RSS feeds and inspect headers to identify previews. | Cached metadata including titles, descriptions, dates and links. |
 | Load artwork | The browser can follow redirects and send provider cookies subject to its settings. External covers can be disabled. | Browser-managed cache. |
 | Stream radio or podcasts | The device contacts the stream provider, which may receive IP and technical data. | Listening state and resume position may be saved to the account. |

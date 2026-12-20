@@ -24,3 +24,7 @@ OPML export contains subscription names and RSS addresses, which can include pri
 ## Android Auto consolidation (1.3.2)
 
 Voice media searches are sent to the authenticated instance in POST bodies and matched against the listener’s personal stations and subscriptions, including cached recent episodes. The client does not log the search. Frequent-station quick access uses only the listener’s own history when enabled. Pending position and opted-in statistics can retry while the app process remains alive; no new native persistent storage or external analytics are introduced. Existing consent and history-clear rules remain in force.
+
+## Optional podcast sources
+
+Opening Apple Podcasts or Fyyd requests charts for the selected market, category or language. Submitted searches reach the chosen directory through the server. Feed name searches use Feedly. The optional Google link sends the query directly from the browser when clicked. Previewing a page or feed contacts its provider. Results may be cached temporarily. Subscription records retain feed URLs and source information. External artwork can disclose the device IP address.

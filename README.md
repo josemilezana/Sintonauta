@@ -38,6 +38,10 @@
 
 Screenshots of the actual 1.3.0 web interface in a mobile-sized Chrome viewport, using a separate fictional account and synthetic demonstration data. No listener's real history or account details are shown. Select any screenshot to enlarge it.
 
+## Main branch · 1.4.0
+
+Podcast Index remains the default. Apple Podcasts and Fyyd have separate charts and search views. Find public RSS feeds by URL, page metadata or name using Feedly. Preview a feed before subscribing. Duplicate checks preserve existing subscriptions and keep separate feeds independent.
+
 ## What's new in 1.3.2
 
 Android 1.0.4 consolidates the Android Auto preview: new episodes from subscribed feeds, habitual stations, favourite episodes, voice media search, next/previous media controls and bounded retry of pending listening updates. The DEV build was tested using the desktop head unit; real-vehicle testing and distribution certification are still pending. See the [Android guide](android/README.md).

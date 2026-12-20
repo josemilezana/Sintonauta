@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/podcast-discovery.php';
+require_once __DIR__.'/sn-pi.php';
 
 const PODCAST_SNAPSHOT_APP = 1380009033;
 const PODCAST_SNAPSHOT_PAGE = 48;
@@ -85,12 +86,13 @@ function podcast_snapshot_page(array $params): array
     $db = podcast_snapshot_db();
     if (!$db) return ['mode'=>'missing', 'notice'=>'Instala el catálogo SQLite de Podcast Index para consultar sus fichas.'];
     $info = $db->query('SELECT name,value FROM info')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $unique=isset($info['build_id']) && sn_pi_attach($db,$info);
     if ($scope === 'podcastindex' && isset($info['build_id']) && ($params['home_suggest']??'')==='1') return pi_home_page($db,$info,$params);
     if ($scope === 'podcastindex' && isset($info['build_id'])) return pi_page($db,$info,$params,trim($q));
     $after=filter_var($params['after'] ?? 0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
     if ($after===false && isset($params['revision'])) return ['mode'=>'restart'];
     if ($after===false) throw new InvalidArgumentException('Página no válida.');
-    $revision = substr(hash('sha256', $info['snapshot'].'|'.$info['total']), 0, 20);
+    $revision = substr(hash('sha256', $info['snapshot'].'|'.$info['total'].'|'.($info['build_id']??'')), 0, 20);
     if ($after && ($params['revision'] ?? '') !== $revision) return ['mode'=>'restart'];
 
     $q = trim($q);
@@ -123,6 +125,7 @@ function podcast_snapshot_page(array $params): array
             }
         }
     }
+    if($unique)$where[]='p.id NOT IN (SELECT id FROM snpi.hidden)';
     $where[] = $key.' > ?';
     $where[] = $key.' <= ?';
     $sql = 'SELECT p.* FROM '.$from.' WHERE '.implode(' AND ', $where).' ORDER BY '.$key.' LIMIT '.(PODCAST_SNAPSHOT_PAGE + 1);
